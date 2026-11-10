@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "daemon"))
 
-from mxconsole import protocol
+from mxconsole import device, protocol
 from mxconsole.actions import ActionRunner
 from mxconsole.profiles import (
     Binding,
@@ -321,6 +322,130 @@ class ProfileLoadingTests(unittest.TestCase):
                 json.dump({"id": "bad", "keys": {"1": {"shortcut": "hyper+q"}}}, handle)
             with self.assertRaises(ProfileError):
                 load_profiles([directory])
+
+    def test_dialpad_buttons_and_wheel_parse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {
+                "id": "pad",
+                "buttons": {
+                    "top_left": {"label": "Undo", "shortcut": "ctrl+z"},
+                    "bottom_right": {"label": "Redo", "shortcut": "ctrl+y"},
+                },
+                "wheel": {"cw": {"shortcut": "plus"}, "ccw": {"shortcut": "minus"}},
+            }
+            with open(os.path.join(directory, "pad.json"), "w") as handle:
+                json.dump(payload, handle)
+            profile = load_profiles([directory])[0]
+            self.assertEqual(profile.binding_for_button("top_left").label, "Undo")
+            self.assertEqual(profile.binding_for_button("bottom_right").shortcut, "ctrl+y")
+            # Unset buttons are present but empty, so lookups never KeyError.
+            self.assertTrue(profile.binding_for_button("top_right").is_empty)
+            self.assertEqual(profile.wheel["cw"].shortcut, "plus")
+
+    def test_unknown_dialpad_button_name_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {"id": "bad", "buttons": {"middle": {"shortcut": "a"}}}
+            with open(os.path.join(directory, "bad.json"), "w") as handle:
+                json.dump(payload, handle)
+            with self.assertRaises(ProfileError) as caught:
+                load_profiles([directory])
+            self.assertIn("middle", str(caught.exception))
+
+    def test_unknown_wheel_trigger_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {"id": "bad", "wheel": {"up": {"shortcut": "a"}}}
+            with open(os.path.join(directory, "bad.json"), "w") as handle:
+                json.dump(payload, handle)
+            with self.assertRaises(ProfileError):
+                load_profiles([directory])
+
+
+class KernelHeaderTests(unittest.TestCase):
+    """Pin the evdev constants against the kernel's own header.
+
+    Same principle as the C++ packet parity check: a mislabelled axis fails
+    silently, because the daemon simply never sees the axis it named wrong.
+    An earlier revision had REL_HWHEEL_HI_RES as 0x0B, which is actually
+    REL_WHEEL_HI_RES, so the dial's fine movement was dropped. Asserting
+    against linux/input-event-codes.h is what makes that impossible to repeat.
+    """
+
+    HEADER = "/usr/include/linux/input-event-codes.h"
+    # The dial and the roller must never share an axis, or one control would
+    # silently drive the other's bindings.
+    AXES = ("REL_HWHEEL", "REL_DIAL", "REL_WHEEL", "REL_MISC",
+            "REL_WHEEL_HI_RES", "REL_HWHEEL_HI_RES")
+    BUTTONS = ("BTN_SIDE", "BTN_EXTRA", "BTN_FORWARD", "BTN_BACK")
+
+    @classmethod
+    def setUpClass(cls):
+        if not os.path.exists(cls.HEADER):
+            raise unittest.SkipTest("linux/input-event-codes.h is not installed")
+        cls.defines = {}
+        pattern = re.compile(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+|\d+)")
+        with open(cls.HEADER, encoding="utf-8") as handle:
+            for line in handle:
+                match = pattern.match(line.strip())
+                if match:
+                    cls.defines[match.group(1)] = int(match.group(2), 0)
+
+    def test_relative_axes_match_the_kernel(self):
+        for name in self.AXES:
+            with self.subTest(axis=name):
+                self.assertIn(name, self.defines, f"{name} not in the header")
+                self.assertEqual(getattr(device, name), self.defines[name])
+
+    def test_dial_and_roller_axes_are_disjoint(self):
+        overlap = set(device.DIAL_AXES) & set(device.WHEEL_AXES)
+        self.assertEqual(overlap, set(), f"axes shared by dial and roller: {overlap}")
+
+    def test_hi_res_dial_axis_is_in_the_dial_set(self):
+        # The exact regression: the dial's fine axis must be handled.
+        self.assertIn(device.REL_HWHEEL_HI_RES, device.DIAL_AXES)
+        self.assertIn(device.REL_HWHEEL_HI_RES, device.HI_RES_AXES)
+        self.assertNotIn(device.REL_HWHEEL_HI_RES, device.WHEEL_AXES)
+
+    def test_dialpad_button_codes_match_the_kernel(self):
+        """Our button names must sit on the mouse side buttons the kernel defines."""
+        expected = {275: "BTN_SIDE", 276: "BTN_EXTRA", 277: "BTN_FORWARD", 278: "BTN_BACK"}
+        for code, kernel_name in expected.items():
+            with self.subTest(button=kernel_name):
+                self.assertEqual(self.defines[kernel_name], code)
+                # And the daemon must know that code, under some name.
+                self.assertIsNotNone(
+                    device.dialpad_button_name(code),
+                    f"code {code} ({kernel_name}) is unmapped",
+                )
+        self.assertEqual(
+            sorted(device.DIALPAD_BUTTON_NAMES), [275, 276, 277, 278]
+        )
+
+
+class DeviceDiscoveryTests(unittest.TestCase):
+    def test_find_dialpad_locates_by_name(self):
+        """The name path is the only one that works over Bluetooth.
+
+        There is no dialpad on this machine, so the assertion uses the
+        keypad's own input node: it is matched by name and has no bc00 id, so
+        finding it proves the name lookup works without the hardware.
+        """
+        node = device.find_dialpad(name_hints=("mx creative keypad",))
+        self.assertIsNotNone(node, "name matching found nothing")
+        self.assertIn("keypad", node.name.lower(), node.name)
+
+    def test_find_dialpad_returns_none_when_absent(self):
+        # Nothing on this machine answers to the real dialpad names.
+        self.assertIsNone(device.find_dialpad())
+
+    def test_input_listing_reports_ids_for_usb_devices(self):
+        keypad_nodes = [i for i in device.list_inputs() if "MX Creative Keypad" in i.name]
+        self.assertTrue(keypad_nodes, "the keypad's input nodes were not listed")
+        node = keypad_nodes[0]
+        self.assertEqual(node.vendor, 0x046D)
+        self.assertEqual(node.bustype, 3)  # BUS_USB
+
+    def test_unmapped_button_code_has_no_name(self):
+        self.assertIsNone(device.dialpad_button_name(272))  # BTN_LEFT
 
 
 class ActionRunnerTests(unittest.TestCase):

@@ -27,7 +27,14 @@ from typing import Dict, List, Optional, Tuple
 
 from . import device, protocol
 from .actions import ActionRunner, MissingToolError
-from .profiles import Binding, Profile, ProfileError, load_profiles, match_profile
+from .profiles import (
+    DIALPAD_BUTTONS,
+    Binding,
+    Profile,
+    ProfileError,
+    load_profiles,
+    match_profile,
+)
 from .render import Renderer, Theme, load_theme
 
 log = logging.getLogger("mxconsole.daemon")
@@ -86,6 +93,7 @@ class Daemon:
         self.dialpad_fd: Optional[int] = None
         self.keypad_path = ""
         self.dialpad_path = ""
+        self.dialpad_name = ""
 
         self.decoder = protocol.Decoder()
         self.runner = ActionRunner(dry_run=config.dry_run)
@@ -97,7 +105,8 @@ class Daemon:
 
         self._running = False
         self._last_reconnect = 0.0
-        self._pending_dial_hi = 0
+        # Leftover hi-res units per rotary control ("dial" / "wheel").
+        self._pending_hi: Dict[str, int] = {}
         self._active_key: Optional[int] = None
         # A permission failure will not fix itself within a session, so say it
         # once and then stop shouting: the user has to install the udev rule.
@@ -217,7 +226,9 @@ class Daemon:
                 if fd >= 0:
                     self.dialpad_fd = fd
                     self.dialpad_path = dial.path
-                    log.info("dialpad connected on %s", dial.path)
+                    self.dialpad_name = dial.name
+                    log.info("dialpad connected on %s (%s)", dial.path, dial.name)
+                    self._write_status()
 
     def _init_keypad(self) -> bool:
         """Send the diversion reports so the P buttons reach us."""
@@ -352,26 +363,56 @@ class Daemon:
                 return True
             for ev_type, code, value in device.iter_events(data):
                 if ev_type == device.EV_REL and value:
-                    self._handle_dial(code, value)
+                    self._handle_rotation(code, value)
+                elif ev_type == device.EV_KEY:
+                    self._handle_dialpad_key(code, value)
 
-    def _handle_dial(self, code: int, value: int) -> None:
+    def _handle_dialpad_key(self, code: int, value: int) -> None:
+        """A dialpad button. The four round ones arrive as mouse side buttons."""
+        if value != 1:  # 1 = press, 0 = release, 2 = autorepeat
+            return
+        name = device.dialpad_button_name(code)
+        if name is None:
+            # Log it rather than swallow it: if the dial's own press turns out
+            # to have a code we do not know yet, this is how we find out.
+            log.debug("dialpad key: unmapped code %d", code)
+            return
+        binding = self.active.binding_for_button(name) if self.active else Binding()
+        self._run_binding(binding, f"dialpad {name}")
+
+    def _handle_rotation(self, code: int, value: int) -> None:
+        """Rotation from either rotary control: the big dial or the roller.
+
+        The two are separate axes on the same node, so they get separate
+        bindings rather than being collapsed into one "turn" action.
+        """
         if self.active is None:
             return
-        # The dial emits a high-resolution stream and coarse steps; the
-        # high-res one is what makes a slow turn feel continuous, so prefer it
-        # and only fall back to the coarse code when it is absent.
-        if code in (device.REL_HWHEEL_HI_RES, device.REL_MISC, device.REL_DIAL):
-            self._pending_dial_hi += value
-            # 120 hi-res units is one detent; fire once per whole detent so a
-            # profile sees the same steps it would from any other dial.
-            while abs(self._pending_dial_hi) >= 120:
-                direction = 1 if self._pending_dial_hi > 0 else -1
-                self._pending_dial_hi -= direction * 120
-                binding = self.active.dial.get("cw" if direction > 0 else "ccw", Binding())
-                self._run_binding(binding)
-        elif code == device.REL_HWHEEL:
-            binding = self.active.dial.get("cw" if value > 0 else "ccw", Binding())
-            self._run_binding(binding)
+
+        if code in device.HI_RES_AXES:
+            control = "wheel" if code == device.REL_WHEEL_HI_RES else "dial"
+            # Accumulate per control: mixing the dial's remainder with the
+            # roller's would make both feel jumpy.
+            pending = self._pending_hi.get(control, 0) + value
+            section = self.active.wheel if control == "wheel" else self.active.dial
+            # 120 hi-res units is one detent, so fire once per whole detent and
+            # a slow turn stays smooth instead of stepping.
+            while abs(pending) >= 120:
+                direction = 1 if pending > 0 else -1
+                pending -= direction * 120
+                binding = section.get("cw" if direction > 0 else "ccw", Binding())
+                self._run_binding(binding, f"{control} {'cw' if direction > 0 else 'ccw'}")
+            self._pending_hi[control] = pending
+            return
+
+        if code in device.DIAL_AXES or code in device.WHEEL_AXES:
+            control = "wheel" if code in device.WHEEL_AXES else "dial"
+            section = self.active.wheel if control == "wheel" else self.active.dial
+            binding = section.get("cw" if value > 0 else "ccw", Binding())
+            self._run_binding(binding, f"{control} {'cw' if value > 0 else 'ccw'}")
+            return
+
+        log.debug("dialpad axis: unmapped code %d value %d", code, value)
 
     def _run_binding(self, binding: Binding, what: str = "") -> None:
         if binding is None or binding.is_empty:
@@ -430,6 +471,7 @@ class Daemon:
             "dialpad": {
                 "connected": self.dialpad_fd is not None,
                 "path": self.dialpad_path,
+                "name": self.dialpad_name,
             },
             "profile": self.active.id if self.active else None,
             "profileName": self.active.name if self.active else None,
@@ -439,6 +481,7 @@ class Daemon:
                 {"id": p.id, "name": p.name, "builtin": p.builtin} for p in self.profiles
             ],
             "keys": self._keys_for_status(),
+            "buttons": self._buttons_for_status(),
             "wtype": self.runner.available,
         }
 
@@ -451,6 +494,14 @@ class Daemon:
                 "label": self.active.binding_for_key(index).label,
             }
             for index in range(protocol.KEY_COUNT)
+        ]
+
+    def _buttons_for_status(self) -> List[Dict[str, str]]:
+        if self.active is None:
+            return []
+        return [
+            {"name": name, "label": self.active.binding_for_button(name).label}
+            for name in DIALPAD_BUTTONS
         ]
 
     def _write_status(self) -> None:
@@ -614,6 +665,8 @@ class Daemon:
                 pass
         self.dialpad_fd = None
         self.dialpad_path = ""
+        self.dialpad_name = ""
+        self._pending_hi.clear()
         self._write_status()
 
     def _shutdown(self) -> None:

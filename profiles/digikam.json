@@ -21,5 +21,15 @@
     "press": { "shortcut": "ctrl+shift+a" }
   },
   "p1": { "label": "Rate 1", "shortcut": "ctrl+1" },
-  "p2": { "label": "Rate 5", "shortcut": "ctrl+5" }
+  "p2": { "label": "Rate 5", "shortcut": "ctrl+5" },
+  "wheel": {
+    "cw": { "shortcut": "space" },
+    "ccw": { "shortcut": "backspace" }
+  },
+  "buttons": {
+    "top_left": { "label": "Light Table", "shortcut": "shift+l" },
+    "top_right": { "label": "Rate 3", "shortcut": "ctrl+3" },
+    "bottom_left": { "label": "100%", "shortcut": "ctrl+period" },
+    "bottom_right": { "label": "Full Screen", "shortcut": "ctrl+shift+f" }
+  }
 }

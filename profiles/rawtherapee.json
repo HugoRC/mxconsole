@@ -21,5 +21,15 @@
     "press": { "shortcut": "alt+f" }
   },
   "p1": { "label": "Exposure", "shortcut": "alt+e" },
-  "p2": { "label": "Rotate", "shortcut": "bracketright" }
+  "p2": { "label": "Rotate", "shortcut": "bracketright" },
+  "wheel": {
+    "cw": { "shortcut": "shift+F4" },
+    "ccw": { "shortcut": "shift+F3" }
+  },
+  "buttons": {
+    "top_left": { "label": "Hand Tool", "shortcut": "h" },
+    "top_right": { "label": "Info", "shortcut": "i" },
+    "bottom_left": { "label": "Straighten", "shortcut": "s" },
+    "bottom_right": { "label": "White Bal.", "shortcut": "w" }
+  }
 }

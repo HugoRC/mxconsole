@@ -50,6 +50,7 @@ __all__ = [
     "Binding",
     "Profile",
     "ProfileError",
+    "DIALPAD_BUTTONS",
     "parse_chord",
     "load_profiles",
     "match_profile",
@@ -58,6 +59,12 @@ __all__ = [
 _KEY_RE = re.compile(r"^[1-9]$")
 _TRIGGERS = ("cw", "ccw", "press")
 _PAGE_KEYS = ("p1", "p2")
+_WHEEL_TRIGGERS = ("cw", "ccw")
+
+# The dialpad's four buttons. The names come from the upstream driver's
+# DialpadButton enum; underneath they are mouse side buttons (BTN_SIDE,
+# BTN_EXTRA, BTN_FORWARD, BTN_BACK).
+DIALPAD_BUTTONS = ("top_left", "top_right", "bottom_left", "bottom_right")
 
 # wtype spells modifiers differently from the shortcuts users copy out of an
 # app's help page, so normalise the common aliases to its vocabulary.
@@ -225,12 +232,19 @@ class Profile:
     match_title: tuple[str, ...] = ()
     keys: Dict[int, Binding] = dataclasses.field(default_factory=dict)
     dial: Dict[str, Binding] = dataclasses.field(default_factory=dict)
+    # The small roller, a separate control from the big dial.
+    wheel: Dict[str, Binding] = dataclasses.field(default_factory=dict)
+    # The dialpad's four round buttons.
+    buttons: Dict[str, Binding] = dataclasses.field(default_factory=dict)
     page: Dict[str, Binding] = dataclasses.field(default_factory=dict)
     # A built-in profile loses to a user profile with the same id.
     builtin: bool = True
 
     def binding_for_key(self, index: int) -> Binding:
         return self.keys.get(index, Binding())
+
+    def binding_for_button(self, name: str) -> Binding:
+        return self.buttons.get(name, Binding())
 
     @property
     def is_catch_all(self) -> bool:
@@ -281,6 +295,28 @@ def _profile_from(raw: Any, *, builtin: bool, source: str) -> Profile:
         raise ProfileError(f"{source}.dial: unknown trigger(s): {', '.join(sorted(unknown))}")
     dial = {t: _binding_from(dial_raw.get(t), f"{source}.dial.{t}") for t in _TRIGGERS}
 
+    wheel_raw = raw.get("wheel", {})
+    if not isinstance(wheel_raw, dict):
+        raise ProfileError(f"{source}: 'wheel' must be an object")
+    unknown = set(wheel_raw) - set(_WHEEL_TRIGGERS)
+    if unknown:
+        raise ProfileError(f"{source}.wheel: unknown trigger(s): {', '.join(sorted(unknown))}")
+    wheel = {t: _binding_from(wheel_raw.get(t), f"{source}.wheel.{t}") for t in _WHEEL_TRIGGERS}
+
+    buttons_raw = raw.get("buttons", {})
+    if not isinstance(buttons_raw, dict):
+        raise ProfileError(f"{source}: 'buttons' must be an object")
+    unknown = set(buttons_raw) - set(DIALPAD_BUTTONS)
+    if unknown:
+        raise ProfileError(
+            f"{source}.buttons: unknown button(s): {', '.join(sorted(unknown))} "
+            f"(expected {', '.join(DIALPAD_BUTTONS)})"
+        )
+    buttons = {
+        name: _binding_from(buttons_raw.get(name), f"{source}.buttons.{name}")
+        for name in DIALPAD_BUTTONS
+    }
+
     page: Dict[str, Binding] = {}
     for page_key in _PAGE_KEYS:
         page[page_key] = _binding_from(raw.get(page_key), f"{source}.{page_key}")
@@ -292,6 +328,8 @@ def _profile_from(raw: Any, *, builtin: bool, source: str) -> Profile:
         match_title=as_tuple("title"),
         keys=keys,
         dial=dial,
+        wheel=wheel,
+        buttons=buttons,
         page=page,
         builtin=builtin,
     )

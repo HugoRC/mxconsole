@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "daemon"))
 
-from mxconsole import protocol  # noqa: E402
+from mxconsole import device, protocol  # noqa: E402
 from mxconsole.daemon import Daemon, DaemonConfig  # noqa: E402
 from mxconsole.profiles import Binding, Profile  # noqa: E402
 
@@ -133,23 +133,107 @@ class DeviceToActionTests(unittest.TestCase):
             dial={"cw": Binding(shortcut="ctrl+equal"), "ccw": Binding(shortcut="ctrl+minus")},
         )
         self.runner.fired.clear()
-        # One full detent of high-resolution movement, clockwise.
-        self.daemon._handle_dial(0x0B, 120)
+        # One full detent of high-resolution movement, clockwise. 0x0C is
+        # REL_HWHEEL_HI_RES — the dial's fine axis, which an earlier revision
+        # mislabelled as 0x0B and so never saw.
+        self.daemon._handle_rotation(0x0C, 120)
         self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+equal"])
 
         self.runner.fired.clear()
-        self.daemon._handle_dial(0x0B, -120)
+        self.daemon._handle_rotation(0x0C, -120)
         self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+minus"])
+
+    def test_dial_coarse_step_fires(self):
+        self.daemon.active = Profile(
+            id="dial", name="Dial", dial={"cw": Binding(shortcut="plus")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x06, 1)  # REL_HWHEEL, one low-res step
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["plus"])
 
     def test_partial_dial_turn_does_not_fire(self):
         self.daemon.active = Profile(
             id="dial", name="Dial", dial={"cw": Binding(shortcut="x")},
         )
         self.runner.fired.clear()
-        self.daemon._handle_dial(0x0B, 60)   # half a detent
+        self.daemon._handle_rotation(0x0C, 60)   # half a detent
         self.assertEqual(self.runner.fired, [])
-        self.daemon._handle_dial(0x0B, 60)   # completes the detent
+        self.daemon._handle_rotation(0x0C, 60)   # completes the detent
         self.assertEqual([b.shortcut for b in self.runner.fired], ["x"])
+
+    def test_roller_is_a_separate_control_from_the_dial(self):
+        self.daemon.active = Profile(
+            id="both", name="Both",
+            dial={"cw": Binding(shortcut="dial-cw")},
+            wheel={"cw": Binding(shortcut="wheel-cw")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x06, 1)   # REL_HWHEEL -> dial
+        self.daemon._handle_rotation(0x08, 1)   # REL_WHEEL  -> roller
+        self.assertEqual(
+            [b.shortcut for b in self.runner.fired], ["dial-cw", "wheel-cw"]
+        )
+
+    def test_dial_remainder_does_not_leak_into_the_roller(self):
+        self.daemon.active = Profile(
+            id="both", name="Both",
+            dial={"cw": Binding(shortcut="dial")},
+            wheel={"cw": Binding(shortcut="wheel")},
+        )
+        # Half a dial detent, then half a roller detent: neither should fire,
+        # because the remainders are tracked per control.
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x0C, 60)
+        self.daemon._handle_rotation(0x0B, 60)
+        self.assertEqual(self.runner.fired, [])
+
+    def test_dialpad_buttons_run_their_bindings(self):
+        self.daemon.active = Profile(
+            id="pad", name="Pad",
+            buttons={
+                "top_left": Binding(shortcut="ctrl+F1"),
+                "top_right": Binding(shortcut="ctrl+F2"),
+                "bottom_left": Binding(shortcut="ctrl+F3"),
+                "bottom_right": Binding(shortcut="ctrl+F4"),
+            },
+        )
+        for code, expected in ((275, "ctrl+F1"), (276, "ctrl+F2"),
+                               (277, "ctrl+F3"), (278, "ctrl+F4")):
+            self.runner.fired.clear()
+            self.daemon._handle_dialpad_key(code, 1)
+            self.assertEqual([b.shortcut for b in self.runner.fired], [expected],
+                             f"button code {code} did not fire")
+
+    def test_dialpad_button_release_does_not_fire(self):
+        self.daemon.active = Profile(
+            id="pad", name="Pad", buttons={"top_left": Binding(shortcut="a")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 0)
+        self.assertEqual(self.runner.fired, [])
+
+    def test_unmapped_dialpad_key_is_silent(self):
+        self.daemon.active = Profile(id="pad", name="Pad", buttons={})
+        self.runner.fired.clear()
+        # 272 is BTN_LEFT: not one of the four we know. It must not crash and
+        # must not fire anything.
+        self.daemon._handle_dialpad_key(272, 1)
+        self.assertEqual(self.runner.fired, [])
+
+    def test_dialpad_button_moves_through_the_raw_event_parser(self):
+        """The whole path: evdev bytes -> iter_events -> button dispatch."""
+        import struct
+
+        self.daemon.active = Profile(
+            id="pad", name="Pad", buttons={"top_right": Binding(shortcut="ctrl+F2")},
+        )
+        self.runner.fired.clear()
+        # struct input_event: timeval(2 longs) + type + code + value
+        packed = struct.pack("llHHi", 0, 0, 0x01, 276, 1)
+        for ev_type, code, value in device.iter_events(packed):
+            if ev_type == device.EV_KEY:
+                self.daemon._handle_dialpad_key(code, value)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+F2"])
 
     def test_status_reports_the_active_profile_keys(self):
         status = self.daemon.status()

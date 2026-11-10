@@ -52,5 +52,11 @@
   "p2": {
     "label": "Audio Out",
     "command": ["omarchy-audio-output-switch"]
+  },
+  "buttons": {
+    "top_left": { "label": "Lock", "command": ["omarchy-system-lock"] },
+    "top_right": { "label": "Menu", "shortcut": "super+space" },
+    "bottom_left": { "label": "Editor", "command": ["omarchy-launch-editor"] },
+    "bottom_right": { "label": "Spotify", "command": ["omarchy-launch-spotify"] }
   }
 }

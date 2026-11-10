@@ -49,6 +49,7 @@ Panel {
   readonly property string profileName: root.status && root.status.profileName ? root.status.profileName : ""
   readonly property var profileList: root.status && root.status.profiles ? root.status.profiles : []
   readonly property var keyList: root.status && root.status.keys ? root.status.keys : []
+  readonly property var buttonList: root.status && root.status.buttons ? root.status.buttons : []
   readonly property var windowInfo: root.status && root.status.window ? root.status.window : ({})
 
   readonly property int pollInterval: Math.max(1000, Number(root.setting("pollIntervalMs", 4000)))
@@ -285,6 +286,53 @@ Panel {
                   color: root.barForeground
                   font.family: root.bar ? root.bar.fontFamily : Style.font.family
                   font.pixelSize: Style.font.caption
+                }
+              }
+            }
+          }
+
+          // The dialpad's own four buttons, listed separately because they
+          // only exist when that half of the console is connected.
+          Column {
+            width: parent.width
+            spacing: Style.space(4)
+            visible: root.dialpadConnected && root.buttonList.length > 0
+
+            Text {
+              textFormat: Text.PlainText
+              text: strings.t("panel.dialpad")
+              color: Qt.darker(root.barForeground, 1.5)
+              font.family: root.bar ? root.bar.fontFamily : Style.font.family
+              font.pixelSize: Style.font.caption
+            }
+
+            Grid {
+              width: parent.width
+              columns: 2
+              columnSpacing: Style.space(4)
+              rowSpacing: Style.space(4)
+
+              Repeater {
+                model: root.buttonList
+
+                delegate: Rectangle {
+                  required property var modelData
+                  width: (body.width - Style.space(4)) / 2
+                  height: Style.space(28)
+                  color: Qt.rgba(root.barForeground.r, root.barForeground.g, root.barForeground.b, 0.06)
+                  radius: Math.min(4, Style.cornerRadius)
+
+                  Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    width: parent.width - Style.space(8)
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignHCenter
+                    text: String(modelData.label || "")
+                    color: root.barForeground
+                    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                    font.pixelSize: Style.font.caption
+                  }
                 }
               }
             }

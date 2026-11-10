@@ -62,6 +62,7 @@ mxcc set rapidraw    # pin a profile by hand
 mxcc set auto        # go back to following the focused window
 mxcc reload          # re-read profile files after editing them
 mxcc identify        # flash each key in turn, to check the mapping
+mxcc inputs          # list input devices, to find the dialpad
 mxcc check DIR       # validate a profile directory
 ```
 
@@ -96,6 +97,46 @@ The daemon picks the profile whose `match` block fits the focused window.
   both `rapidraw` and `com.rapidraw.rapidraw` but not `rapidrawplus`.
 * `match.title` outranks `match.class`; a profile with no `match` at all is the
   catch-all.
+
+### The dialpad half
+
+The console is two devices, and they connect differently. The **keypad** is
+USB-C. The **dialpad is wireless** — Bluetooth LE or a Logi Bolt receiver, on
+two AAA batteries. It has no USB socket, which is why `mxcc status` says "not
+connected" until you pair it.
+
+Pair it with the Easy-Switch button on its back (hold three seconds), or plug
+in a Bolt receiver, then check what the kernel called it:
+
+```bash
+mxcc inputs
+```
+
+A profile can bind all of it:
+
+```json
+{
+  "dial":  { "cw": { "shortcut": "ctrl+equal" }, "ccw": { "shortcut": "ctrl+minus" },
+             "press": { "shortcut": "space" } },
+  "wheel": { "cw": { "shortcut": "right" }, "ccw": { "shortcut": "left" } },
+  "buttons": {
+    "top_left":     { "label": "Info",  "shortcut": "i" },
+    "top_right":    { "label": "Masks", "shortcut": "m" },
+    "bottom_left":  { "label": "Undo",  "shortcut": "ctrl+z" },
+    "bottom_right": { "label": "Redo",  "shortcut": "ctrl+y" }
+  }
+}
+```
+
+`dial` is the big knob (fine, continuous movement, accumulated to one action
+per detent). `wheel` is the small roller — a **separate** control, so it can do
+something else. `buttons` are the four round ones, named by their position on
+the device. Any control you leave out simply does nothing.
+
+The four buttons are mouse side buttons underneath (`BTN_SIDE`, `BTN_EXTRA`,
+`BTN_FORWARD`, `BTN_BACK`), and the axes are the standard `REL_HWHEEL` /
+`REL_WHEEL` families — both pinned against `linux/input-event-codes.h` by
+`KernelHeaderTests`, because a mislabelled axis fails silently.
 
 Yours go in `~/.config/mxconsole/profiles/` and override packaged ones by id.
 `mxcc reload` picks up edits without a restart.
@@ -160,7 +201,7 @@ tests/                 suite, including the C++ parity check
 ./tests/run
 ```
 
-57 tests across four layers:
+75 tests across five layers:
 
 | File | What it pins down |
 |---|---|
@@ -168,6 +209,7 @@ tests/                 suite, including the C++ parity check
 | `test_reference.py` | packet bytes **identical** to the upstream C++ driver, every key |
 | `test_endtoend.py` | a raw HID report runs the binding the active profile assigns |
 | `test_integration.py` | the daemon follows a Hyprland focus event and republishes |
+| `KernelHeaderTests` | evdev axes and button codes read out of `linux/input-event-codes.h` |
 
 `test_reference.py` compiles `tests/reference/mxcxx-reference.cpp` — a
 transcription of logilinux's `generateImagePackets()` — and compares packet

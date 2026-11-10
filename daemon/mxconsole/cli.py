@@ -61,7 +61,11 @@ def _cmd_status(args: argparse.Namespace) -> int:
         return 0
 
     keypad = "connected" if status["keypad"]["connected"] else "not connected"
-    dialpad = "connected" if status["dialpad"]["connected"] else "not connected"
+    dialpad_state = status["dialpad"]
+    if dialpad_state["connected"]:
+        dialpad = f"connected ({dialpad_state.get('name') or dialpad_state['path']})"
+    else:
+        dialpad = "not connected"
     print(f"keypad:  {keypad}")
     print(f"dialpad: {dialpad}")
     print(f"profile: {status.get('profileName') or '-'} ({status.get('profile') or '-'})")
@@ -70,6 +74,9 @@ def _cmd_status(args: argparse.Namespace) -> int:
     window = status.get("window") or {}
     if window.get("class"):
         print(f"window:  {window['class']}")
+    buttons = [b for b in (status.get("buttons") or []) if b.get("label")]
+    if buttons:
+        print("buttons: " + ", ".join(f"{b['name']}={b['label']}" for b in buttons))
     if not status.get("wtype"):
         print("warning: wtype is missing, so key bindings cannot fire")
     return 0
@@ -132,6 +139,47 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_inputs(args: argparse.Namespace) -> int:
+    """List input devices, to find the dialpad after pairing it.
+
+    The dialpad is wireless, so it can turn up under a name rather than a USB
+    id; this is how you see what the kernel calls it and which node it took.
+    """
+    from .device import find_dialpad, list_inputs
+
+    devices = list_inputs()
+    if args.json:
+        print(json.dumps(
+            [
+                {
+                    "path": d.path, "name": d.name, "transport": d.transport,
+                    "vendor": d.vendor, "product": d.product,
+                }
+                for d in devices
+            ],
+            indent=2,
+        ))
+        return 0
+
+    print(f"{'node':<16} {'transport':<10} {'ids':<11} name")
+    for d in devices:
+        ids = f"{d.vendor:04x}:{d.product:04x}" if d.vendor and d.product else "-"
+        print(f"{d.path:<16} {d.transport:<10} {ids:<11} {d.name}")
+
+    match = find_dialpad()
+    print()
+    if match is not None:
+        print(f"dialpad: {match.path} ({match.name})")
+    else:
+        print(
+            "dialpad: not found.\n"
+            "It is wireless — pair it over Bluetooth (Easy-Switch button on the\n"
+            "back, hold 3s), or plug in a Logi Bolt receiver. It does not have a\n"
+            "USB-C socket like the keypad."
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mxcc",
@@ -157,6 +205,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     identify = sub.add_parser("identify", help="flash each key in turn")
     identify.set_defaults(func=_cmd_identify)
+
+    inputs = sub.add_parser("inputs", help="list input devices and locate the dialpad")
+    inputs.add_argument("--json", action="store_true")
+    inputs.set_defaults(func=_cmd_inputs)
 
     check = sub.add_parser("check", help="validate a profile directory")
     check.add_argument("directory")
