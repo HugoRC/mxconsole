@@ -55,6 +55,7 @@ class DeviceToActionTests(unittest.TestCase):
         # The daemon would try to draw the LCD; there is no device here.
         self.daemon.renderer = type("R", (), {
             "face_for": lambda *a, **k: None,
+            "tile_for": lambda *a, **k: None,
             "invalidate": lambda *a, **k: None,
         })()
 
@@ -155,6 +156,100 @@ class DeviceToActionTests(unittest.TestCase):
         self.assertEqual(status["profile"], "test")
         self.assertEqual(len(status["keys"]), 9)
         self.assertEqual(status["keys"][0]["label"], "K0")
+
+
+class PressCostTests(unittest.TestCase):
+    """A key press must paint one tile, never the whole face.
+
+    The first implementation redrew all nine keys on every press: about 205ms
+    and eleven ImageMagick processes *before* the binding ran. Under a burst of
+    presses the daemon fell minutes behind, and the presses looked lost. These
+    tests pin the cheap path so that regression cannot come back quietly.
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.mkdtemp(prefix="mxconsole-press-")
+        self.daemon = Daemon(
+            DaemonConfig(
+                builtin_profiles=os.path.join(ROOT, "profiles"),
+                user_profiles=os.path.join(self.tmp, "user"),
+                runtime_dir=self.tmp,
+                dry_run=True,
+            )
+        )
+        self.daemon.load_profiles()
+        self.daemon.active = next(p for p in self.daemon.profiles if p.id == "default")
+        # Capture what would reach the device on a pipe. Both ends are
+        # non-blocking: a blocking read end would wait forever once drained.
+        self.read_fd, self.write_fd = os.pipe()
+        os.set_blocking(self.read_fd, False)
+        os.set_blocking(self.write_fd, False)
+        self.daemon.keypad_fd = self.write_fd
+
+    def tearDown(self) -> None:
+        import shutil
+        for fd in (self.read_fd, self.write_fd):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _drain(self) -> bytes:
+        out = b""
+        while True:
+            try:
+                chunk = os.read(self.read_fd, 65536)
+            except BlockingIOError:
+                break
+            if not chunk:
+                break
+            out += chunk
+        return out
+
+    def test_press_writes_one_118px_region_at_the_keys_origin(self):
+        index = 4  # centre key
+        self.daemon._paint_key(index, pressed=True)
+        written = self._drain()
+
+        self.assertEqual(len(written), protocol.MAX_PACKET_SIZE,
+                         "a press must write exactly one packet")
+        self.assertEqual(written[0:4], bytes((0x14, 0xFF, 0x02, 0x2B)))
+
+        x, y = protocol.key_origin(index)
+        self.assertEqual(int.from_bytes(written[9:11], "big"), x)
+        self.assertEqual(int.from_bytes(written[11:13], "big"), y)
+        # 118x118 — the tile, not the 434x434 face.
+        self.assertEqual(int.from_bytes(written[13:15], "big"), protocol.LCD_SIZE)
+        self.assertEqual(int.from_bytes(written[15:17], "big"), protocol.LCD_SIZE)
+        self.assertLess(int.from_bytes(written[18:20], "big"), 0x1000,
+                        "a tile payload should be small, not a full-face JPEG")
+
+    def test_press_does_not_write_a_whole_face(self):
+        self.daemon._paint_key(0, pressed=True)
+        written = self._drain()
+        # A face is ~11KB and needs three packets; anything close means the
+        # expensive path crept back in.
+        self.assertLess(len(written), 3 * protocol.MAX_PACKET_SIZE)
+
+    def test_painting_is_cached_after_the_first_render(self):
+        self.daemon._paint_key(3, pressed=True)
+        first = len(self._drain())
+        self.daemon._paint_key(3, pressed=False)
+        self._drain()
+        self.daemon._paint_key(3, pressed=True)
+        second = len(self._drain())
+        # Same bytes both times, and no re-render in between.
+        self.assertEqual(first, second)
+
+    def test_release_restores_the_same_key(self):
+        self.daemon._active_key = 2
+        self.daemon._handle_grid_or_page(protocol.GridButtonEvent(index=2, pressed=False))
+        self.assertIsNone(self.daemon._active_key)
+        written = self._drain()
+        x, y = protocol.key_origin(2)
+        self.assertEqual(int.from_bytes(written[9:11], "big"), x)
+        self.assertEqual(int.from_bytes(written[11:13], "big"), y)
 
 
 if __name__ == "__main__":

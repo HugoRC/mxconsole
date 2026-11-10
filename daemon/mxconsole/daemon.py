@@ -289,23 +289,54 @@ class Daemon:
                 return False
             if not data:
                 return True
+            log.debug("keypad report: %s", data[:8].hex(" "))
             for event in self.decoder.feed(data):
                 self._handle_grid_or_page(event)
+
+    def _paint_key(self, index: int, *, pressed: bool) -> None:
+        """Upload a single key's tile.
+
+        Deliberately cheap: a key press must not trigger a full-face redraw,
+        because that blocks the device loop for long enough to drop the presses
+        arriving behind it. The tile is uploaded at its framebuffer position,
+        which is the coordinate space this region actually lands in.
+        """
+        if self.active is None or self.keypad_fd is None:
+            return
+        try:
+            jpeg = self.renderer.tile_for(self.active, index, pressed=pressed)
+        except Exception as exc:
+            log.warning("could not render key %d: %s", index + 1, exc)
+            return
+        x, y = protocol.key_origin(index)
+        packets = protocol.image_packets(x, y, protocol.LCD_SIZE, protocol.LCD_SIZE, jpeg)
+        try:
+            for packet in packets:
+                os.write(self.keypad_fd, packet)
+        except OSError as exc:
+            log.warning("could not draw key %d: %s", index + 1, exc)
 
     def _handle_grid_or_page(self, event) -> None:
         if isinstance(event, protocol.PButtonEvent):
             if not event.pressed:
                 return
+            what = f"page P{event.which}"
             binding = self.active.page.get(f"p{event.which}", Binding()) if self.active else Binding()
         else:
             if not event.pressed:
                 if self._active_key == event.index:
-                    self._repaint(None)
+                    self._paint_key(event.index, pressed=False)
+                    self._active_key = None
                 return
-            self._repaint(event.index)
+            if self._active_key != event.index:
+                if self._active_key is not None:
+                    self._paint_key(self._active_key, pressed=False)
+                self._active_key = event.index
+                self._paint_key(event.index, pressed=True)
+            what = f"key #{event.index + 1}"
             binding = self.active.binding_for_key(event.index) if self.active else Binding()
 
-        self._run_binding(binding)
+        self._run_binding(binding, what)
 
     def _read_dialpad(self) -> bool:
         if self.dialpad_fd is None:
@@ -342,13 +373,16 @@ class Daemon:
             binding = self.active.dial.get("cw" if value > 0 else "ccw", Binding())
             self._run_binding(binding)
 
-    def _run_binding(self, binding: Binding) -> None:
+    def _run_binding(self, binding: Binding, what: str = "") -> None:
         if binding is None or binding.is_empty:
+            if what:
+                log.debug("%s: no binding", what)
             return
         try:
-            self.runner.run(binding)
+            ok = self.runner.run(binding)
+            log.debug("%s -> %s (%s)", what, binding.label or "?", "ran" if ok else "no-op")
         except MissingToolError as exc:
-            log.warning("%s", exc)
+            log.warning("%s: %s", what, exc)
 
     # ------------------------------------------------------------ hyprland
 

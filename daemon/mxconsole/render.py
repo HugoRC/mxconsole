@@ -172,6 +172,65 @@ def _fit_pointsize(lines: List[str], inner_width: float, preferred: int, minimum
     return max(minimum, min(preferred, fits))
 
 
+def _tile_args(binding, theme: Theme, *, pressed: bool) -> List[str]:
+    """ImageMagick arguments that draw one 118x118 key tile."""
+    icon = _ICON_FOR_LABEL.get(binding.label.strip().lower())
+    lines = _label_lines(binding.label, icon)
+    size = protocol.LCD_SIZE
+
+    args = [
+        "-size", f"{size}x{size}", "xc:none",
+        "-fill", theme.accent if pressed else theme.muted,
+        "-draw", f"roundrectangle 0,0 {size - 1},{size - 1} 12,12",
+    ]
+    if not lines:
+        return args
+
+    args += ["-fill", theme.background if pressed else theme.foreground,
+             "-font", "JetBrainsMono-NF-Regular"]
+    # 8px inset either side of the 118px tile.
+    inner = size - 16
+    if len(lines) == 1:
+        pt = _fit_pointsize(lines, inner, 22, 10)
+        args += [
+            "-pointsize", str(pt), "-gravity", "center",
+            "-annotate", "+0+0", _escape_draw_text(lines[0]),
+        ]
+    else:
+        # The first line is either a glyph (one wide symbol) or a word; size
+        # each on its own so a glyph stays large while a long word shrinks.
+        top_pt = 30 if icon else _fit_pointsize([lines[0]], inner, 18, 9)
+        bottom_pt = _fit_pointsize([lines[1]], inner, 15, 8)
+        args += [
+            "-pointsize", str(top_pt), "-gravity", "center",
+            "-annotate", "+0-14", _escape_draw_text(lines[0]),
+            "-pointsize", str(bottom_pt), "-gravity", "center",
+            "-annotate", "+0+26", _escape_draw_text(lines[1]),
+        ]
+    return args
+
+
+def render_tile(binding, theme: Theme, *, pressed: bool, magick: Optional[str] = None) -> bytes:
+    """Render one key's tile as JPEG, for press feedback.
+
+    Uploading a single 118x118 tile is what makes a press cheap: one small
+    ImageMagick call and one short write, instead of redrawing the whole face.
+    """
+    tool = magick or shutil.which("magick") or shutil.which("convert")
+    if not tool:
+        raise RuntimeError("ImageMagick (magick) is required to draw the keypad LCD")
+
+    workdir = tempfile.mkdtemp(prefix="mxconsole-tile-")
+    try:
+        path = os.path.join(workdir, "tile.jpg")
+        _run(tool, _tile_args(binding, theme, pressed=pressed)
+             + ["-quality", str(_JPEG_QUALITY), path])
+        with open(path, "rb") as handle:
+            return handle.read()
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
 def render_screen(
     profile: Profile,
     theme: Theme,
@@ -204,44 +263,8 @@ def render_screen(
             # so its own top-left corner is (0, 0).
             x, y = protocol.key_origin_in_screen(index)
             binding = profile.binding_for_key(index)
-            icon = _ICON_FOR_LABEL.get(binding.label.strip().lower())
-            lines = _label_lines(binding.label, icon)
-            pressed = active_key == index
-
-            tile_bg = theme.accent if pressed else theme.muted
-            tile_fg = theme.background if pressed else theme.foreground
-            size = protocol.LCD_SIZE
-
-            tile_args = [
-                "-size", f"{size}x{size}", "xc:none",
-                "-fill", tile_bg,
-                "-draw", f"roundrectangle 0,0 {size - 1},{size - 1} 12,12",
-            ]
-            if lines:
-                tile_args += ["-fill", tile_fg, "-font", "JetBrainsMono-NF-Regular"]
-                # 8px inset either side of the 118px tile.
-                inner = size - 16
-                if len(lines) == 1:
-                    pt = _fit_pointsize(lines, inner, 22, 10)
-                    tile_args += [
-                        "-pointsize", str(pt), "-gravity", "center",
-                        "-annotate", "+0+0", _escape_draw_text(lines[0]),
-                    ]
-                else:
-                    # The first line is either a glyph (one wide symbol) or a
-                    # word; size each on its own so a glyph stays large while a
-                    # long word shrinks to fit.
-                    top_pt = 30 if icon else _fit_pointsize([lines[0]], inner, 18, 9)
-                    bottom_pt = _fit_pointsize([lines[1]], inner, 15, 8)
-                    tile_args += [
-                        "-pointsize", str(top_pt), "-gravity", "center",
-                        "-annotate", "+0-14", _escape_draw_text(lines[0]),
-                        "-pointsize", str(bottom_pt), "-gravity", "center",
-                        "-annotate", "+0+26", _escape_draw_text(lines[1]),
-                    ]
-
             tile = os.path.join(workdir, f"tile{index}.png")
-            _run(tool, tile_args + [tile])
+            _run(tool, _tile_args(binding, theme, pressed=active_key == index) + [tile])
             # Each pass composites the accumulated result with one tile; the
             # accumulator stays on the left because -composite consumes the top
             # two images and pushes the result back.
@@ -269,23 +292,44 @@ def _run(tool: str, args: Sequence[str]) -> None:
 
 
 class Renderer:
-    """Caches rendered faces so a redraw only happens when something changed."""
+    """Caches what is already on the LCD so a redraw only happens on change.
+
+    Two caches, because the two cases have very different costs. The whole face
+    is expensive (one ImageMagick process per tile plus a composite) and only
+    changes when the profile does. A single tile is cheap, and is what a key
+    press needs: repainting all nine keys to show one press would block the
+    device loop for long enough to lose the presses that arrive meanwhile.
+    """
 
     def __init__(self, theme: Optional[Theme] = None) -> None:
         self.theme = theme or Theme()
-        self._last_key: Optional[str] = None
-        self._last_bytes: Optional[bytes] = None
-
-    def face_for(self, profile: Profile, *, active_key: Optional[int] = None) -> Optional[bytes]:
-        """JPEG for this profile, or None when it is already on screen."""
-        cache_key = f"{profile.id}:{active_key}"
-        if cache_key == self._last_key and self._last_bytes is not None:
-            return None
-        data = render_screen(profile, self.theme, active_key=active_key)
-        self._last_key = cache_key
-        self._last_bytes = data
-        return data
+        self._last_face_key: Optional[str] = None
+        self._faces: dict[str, bytes] = {}
+        self._tiles: dict[tuple[str, int, bool], bytes] = {}
 
     def invalidate(self) -> None:
-        self._last_key = None
-        self._last_bytes = None
+        self._last_face_key = None
+        self._faces.clear()
+        self._tiles.clear()
+
+    def face_for(self, profile: Profile, *, active_key: Optional[int] = None) -> Optional[bytes]:
+        """JPEG for this profile, or None when that face is already on screen."""
+        cache_key = f"{profile.id}:{active_key}"
+        if cache_key == self._last_face_key and cache_key in self._faces:
+            return None
+        data = render_screen(profile, self.theme, active_key=active_key)
+        # Only the most recent face is worth keeping: profile switches are
+        # rare, and holding every face would grow without bound.
+        self._faces = {cache_key: data}
+        self._last_face_key = cache_key
+        return data
+
+    def tile_for(self, profile: Profile, index: int, *, pressed: bool) -> bytes:
+        """JPEG for one key's tile, cached across presses."""
+        key = (profile.id, index, pressed)
+        cached = self._tiles.get(key)
+        if cached is None:
+            binding = profile.binding_for_key(index)
+            cached = render_tile(binding, self.theme, pressed=pressed)
+            self._tiles[key] = cached
+        return cached

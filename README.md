@@ -150,6 +150,7 @@ daemon/bin/            mxconsole-daemon, mxcc
 profiles/              shipped profiles
 systemd/               user unit
 udev/                  access rule
+tools/                 watch-keypad.py, a standalone report decoder
 tests/                 suite, including the C++ parity check
 ```
 
@@ -159,7 +160,7 @@ tests/                 suite, including the C++ parity check
 ./tests/run
 ```
 
-53 tests across four layers:
+57 tests across four layers:
 
 | File | What it pins down |
 |---|---|
@@ -177,10 +178,46 @@ maintain: it fails the moment the two disagree.
 
 | Symptom | Cause |
 |---|---|
-| `permission denied` on hidraw | udev rule not applied; replug, or `pkexec udevadm trigger` |
+| `permission denied` on hidraw | udev rule not applied; replug, or `sudo udevadm trigger` |
 | Keys show nothing | daemon not running: `journalctl --user -u mxconsole -n 40` |
 | Presses do nothing | `wtype` missing, or the app is not focused |
 | Wrong profile | `mxcc status` shows the detected window class |
+
+### Watching what the keys actually do
+
+The daemon logs every report it reads and every binding it runs, so the
+question "did my press arrive?" has an answer without guessing. It is DEBUG
+level, so switch it on for the session:
+
+```bash
+systemctl --user edit mxconsole      # add -v to ExecStart
+systemctl --user restart mxconsole
+journalctl --user -u mxconsole -f
+```
+
+```
+DEBUG keypad report: 13 ff 02 00 c2 01 01 00
+DEBUG key #1 -> Previous (ran)
+```
+
+The first line is the raw HID report; the second says which profile resolved
+it and that the action ran. Remove the override to go quiet again:
+
+```bash
+systemctl --user revert mxconsole
+```
+
+`tools/watch-keypad.py` decodes the same stream standalone, for when the
+daemon is not the thing you want to debug. It reads the device itself, so stop
+the daemon first if you want an unambiguous answer.
+
+### Cost per key press
+
+A press repaints **one key**, not the whole face. That matters: redrawing all
+nine keys took ~205ms and eleven ImageMagick processes *before* the binding
+ran, so a burst of presses left the daemon behind. One tile is ~1.4KB and,
+after the first press of that key, comes straight from cache. `PressCostTests`
+in `tests/test_endtoend.py` fails if the expensive path ever returns.
 
 ## Licence
 
