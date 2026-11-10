@@ -1,0 +1,25 @@
+{
+  "id": "rawtherapee",
+  "name": "RawTherapee",
+  "match": {
+    "class": ["rawtherapee", "RawTherapee"]
+  },
+  "keys": {
+    "1": { "label": "Undo", "shortcut": "ctrl+z" },
+    "2": { "label": "Redo", "shortcut": "ctrl+shift+z" },
+    "3": { "label": "Before/After", "shortcut": "shift+b" },
+    "4": { "label": "Previous", "shortcut": "shift+F3" },
+    "5": { "label": "Next", "shortcut": "shift+F4" },
+    "6": { "label": "Crop", "shortcut": "c" },
+    "7": { "label": "Zoom Fit", "shortcut": "alt+f" },
+    "8": { "label": "Zoom 100%", "shortcut": "z" },
+    "9": { "label": "Save", "shortcut": "ctrl+s" }
+  },
+  "dial": {
+    "cw": { "shortcut": "equal" },
+    "ccw": { "shortcut": "minus" },
+    "press": { "shortcut": "alt+f" }
+  },
+  "p1": { "label": "Exposure", "shortcut": "alt+e" },
+  "p2": { "label": "Rotate", "shortcut": "bracketright" }
+}

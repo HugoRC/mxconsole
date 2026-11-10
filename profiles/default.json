@@ -1,23 +1,56 @@
 {
   "id": "default",
-  "name": "Desktop",
+  "name": "Desktop & Media",
   "match": {},
   "keys": {
-    "1": { "label": "Back", "shortcut": "alt+left" },
-    "2": { "label": "Forward", "shortcut": "alt+right" },
-    "3": { "label": "Terminal", "command": ["omarchy-launch-terminal"] },
-    "4": { "label": "Files", "command": ["nautilus"] },
-    "5": { "label": "Screenshot", "command": ["omarchy-capture-screenshot"] },
-    "6": { "label": "Volume", "command": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"] },
-    "7": { "label": "Lock", "command": ["omarchy-system-lock"] },
-    "8": { "label": "Browser", "command": ["omarchy-launch-browser"] },
-    "9": { "label": "Menu", "shortcut": "super+space" }
+    "1": {
+      "label": "Previous",
+      "command": ["omarchy-shell", "-q", "media", "previous"]
+    },
+    "2": {
+      "label": "Play/Pause",
+      "command": ["omarchy-shell", "-q", "media", "playPause"]
+    },
+    "3": {
+      "label": "Next",
+      "command": ["omarchy-shell", "-q", "media", "next"]
+    },
+    "4": {
+      "label": "Volume -",
+      "command": ["omarchy-audio-output-volume", "lower"]
+    },
+    "5": {
+      "label": "Volume +",
+      "command": ["omarchy-audio-output-volume", "raise"]
+    },
+    "6": {
+      "label": "Mute",
+      "command": ["omarchy-audio-output-volume", "mute-toggle"]
+    },
+    "7": {
+      "label": "Terminal",
+      "command": ["omarchy-launch-terminal"]
+    },
+    "8": {
+      "label": "Browser",
+      "command": ["omarchy-launch-browser"]
+    },
+    "9": {
+      "label": "Files",
+      "command": ["omarchy-launch-nautilus"]
+    }
   },
   "dial": {
-    "cw": { "shortcut": "alt+Tab" },
-    "ccw": { "shortcut": "alt+shift+Tab" },
-    "press": { "shortcut": "super+space" }
+    "cw": { "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "command": ["omarchy-audio-output-volume", "lower"] },
+    "press": { "command": ["omarchy-audio-output-volume", "mute-toggle"] }
   },
-  "p1": { "label": "Workspace -", "shortcut": "super+bracketleft" },
-  "p2": { "label": "Workspace +", "shortcut": "super+bracketright" }
+  "p1": {
+    "label": "Screenshot",
+    "command": ["omarchy-capture-screenshot", "region", "save"]
+  },
+  "p2": {
+    "label": "Audio Out",
+    "command": ["omarchy-audio-output-switch"]
+  }
 }

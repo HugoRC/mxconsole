@@ -100,11 +100,19 @@ The daemon picks the profile whose `match` block fits the focused window.
 Yours go in `~/.config/mxconsole/profiles/` and override packaged ones by id.
 `mxcc reload` picks up edits without a restart.
 
-Shipped: `default`, `rapidraw`, `digikam`, `gimp`.
+Shipped: `default` (Desktop & Media), `rapidraw`, `digikam`, `gimp`,
+`rawtherapee`.
 
 Every shortcut above matches the app's own documented default — RapidRAW's
-`B` for before/after and `R` for crop, digiKam's `Ctrl+Shift+A` for fit — so
-the profiles work on a fresh install without rebinding anything.
+`B` for before/after, digiKam's `Ctrl+Shift+A` for fit, RawTherapee's `Alt+f`
+for zoom-to-fit and `Shift+F4` for the next image — so the profiles work on a
+fresh install without rebinding anything.
+
+`default` is the catch-all, so it applies wherever no app profile matches: it
+drives media transport and volume through Omarchy's own commands
+(`omarchy-shell media previous`, `omarchy-audio-output-volume raise`) rather
+than a private player client, so it follows whatever is playing, and launches
+the terminal, browser and file manager from the other keys.
 
 ## How it works
 
@@ -151,7 +159,7 @@ tests/                 suite, including the C++ parity check
 ./tests/run
 ```
 
-52 tests across four layers:
+53 tests across four layers:
 
 | File | What it pins down |
 |---|---|

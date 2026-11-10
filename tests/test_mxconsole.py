@@ -241,12 +241,47 @@ class ProfileLoadingTests(unittest.TestCase):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         profiles = load_profiles([os.path.join(here, "profiles")])
         ids = {p.id for p in profiles}
-        self.assertIn("default", ids)
-        self.assertIn("rapidraw", ids)
-        self.assertIn("digikam", ids)
+        for expected in ("default", "rapidraw", "digikam", "gimp", "rawtherapee"):
+            self.assertIn(expected, ids)
         for profile in profiles:
-            if profile.id != "default":
-                self.assertTrue(profile.keys, f"{profile.id} has no key bindings")
+            # Every shipped profile must fill all nine keys; the catch-all is
+            # the one that has to work everywhere, so it is not exempt.
+            self.assertEqual(
+                len(profile.keys), 9, f"{profile.id} does not bind all nine keys"
+            )
+
+    def test_packaged_commands_exist_on_this_machine(self):
+        """Every `command` a shipped profile runs must be installed here.
+
+        A profile that launches a binary which is not present fails silently
+        at the moment the user presses the key, which is the worst time to
+        find out. Only the first element is checked: it is the program.
+        """
+        import shutil
+
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        profiles = load_profiles([os.path.join(here, "profiles")])
+
+        missing = []
+        checked = 0
+        for profile in profiles:
+            bindings = list(profile.keys.values())
+            bindings += list(profile.dial.values())
+            bindings += list(profile.page.values())
+            for binding in bindings:
+                if not binding.command:
+                    continue
+                checked += 1
+                program = binding.command[0]
+                # Absolute paths are checked as-is; bare names go through PATH.
+                if os.path.isabs(program):
+                    if not os.path.exists(program):
+                        missing.append(f"{profile.id}: {program}")
+                elif shutil.which(program) is None:
+                    missing.append(f"{profile.id}: {program}")
+
+        self.assertGreater(checked, 0, "no command bindings found to check")
+        self.assertEqual(missing, [], f"profiles reference missing programs: {missing}")
 
     def test_user_profile_overrides_builtin(self):
         with tempfile.TemporaryDirectory() as builtin, tempfile.TemporaryDirectory() as user:
