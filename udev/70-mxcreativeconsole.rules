@@ -1,0 +1,16 @@
+# Logitech MX Creative Console — let the logged-in user drive the device
+# without root.
+#
+# The keypad needs read *and* write access to its hidraw node: reads carry the
+# button reports, writes upload the LCD images. The dialpad is an ordinary
+# evdev device and needs read access only.
+#
+# `uaccess` hands the node to whoever is logged in on the seat and takes it
+# back on logout, which is safer than a world-writable 0666 or a static group.
+
+# MX Creative Keypad (046d:c354)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c354", TAG+="uaccess"
+
+# MX Creative Dialpad (046d:bc00)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="bc00", TAG+="uaccess"
+SUBSYSTEM=="input",  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="bc00", TAG+="uaccess"

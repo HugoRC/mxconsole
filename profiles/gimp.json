@@ -1,0 +1,25 @@
+{
+  "id": "gimp",
+  "name": "GIMP",
+  "match": {
+    "class": ["gimp", "org.gimp.GIMP"]
+  },
+  "keys": {
+    "1": { "label": "Undo", "shortcut": "ctrl+z" },
+    "2": { "label": "Redo", "shortcut": "ctrl+y" },
+    "3": { "label": "Previous", "shortcut": "alt+left" },
+    "4": { "label": "Next", "shortcut": "alt+right" },
+    "5": { "label": "Zoom In", "shortcut": "plus" },
+    "6": { "label": "Zoom Out", "shortcut": "minus" },
+    "7": { "label": "Crop", "shortcut": "shift+c" },
+    "8": { "label": "Export", "shortcut": "ctrl+shift+e" },
+    "9": { "label": "Fullscreen", "shortcut": "F11" }
+  },
+  "dial": {
+    "cw": { "shortcut": "plus" },
+    "ccw": { "shortcut": "minus" },
+    "press": { "shortcut": "ctrl+shift+a" }
+  },
+  "p1": { "label": "Colour", "shortcut": "ctrl+b" },
+  "p2": { "label": "Levels", "shortcut": "ctrl+l" }
+}

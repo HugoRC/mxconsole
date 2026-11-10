@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "hugo.mxconsole",
+  "name": "MX Creative Console",
+  "version": "1.0.0",
+  "author": "Hugo",
+  "license": "MIT",
+  "description": "Drives the Logitech MX Creative Console on Omarchy. Its nine LCD keys and dial follow the application in focus, so RapidRAW, digiKam and GIMP each get their own undo, crop and zoom controls, drawn on the keys themselves.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "MX Console",
+    "description": "Connection state and the active profile, with a panel to switch profiles, reload them and identify the keys.",
+    "category": "Hardware",
+    "aliases": ["mxconsole", "mx-creative-console", "logitech"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "showProfileName": false,
+      "pollIntervalMs": 4000
+    },
+    "schema": [
+      {
+        "key": "showProfileName",
+        "type": "boolean",
+        "label": "Show profile name",
+        "description": "Print the active profile beside the icon in the bar.",
+        "defaultValue": false
+      },
+      {
+        "key": "pollIntervalMs",
+        "type": "integer",
+        "label": "Status refresh (ms)",
+        "description": "How often the widget re-reads the daemon's status file.",
+        "min": 1000,
+        "max": 10000,
+        "step": 500,
+        "defaultValue": 4000
+      }
+    ]
+  }
+}

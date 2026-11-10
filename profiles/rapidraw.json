@@ -1,0 +1,25 @@
+{
+  "id": "rapidraw",
+  "name": "RapidRAW",
+  "match": {
+    "class": ["rapidraw", "RapidRAW", "com.rapidraw.rapidraw"]
+  },
+  "keys": {
+    "1": { "label": "Undo", "shortcut": "ctrl+z" },
+    "2": { "label": "Redo", "shortcut": "ctrl+y" },
+    "3": { "label": "Before/After", "shortcut": "b" },
+    "4": { "label": "Previous", "shortcut": "left" },
+    "5": { "label": "Next", "shortcut": "right" },
+    "6": { "label": "Crop", "shortcut": "r" },
+    "7": { "label": "Adjust", "shortcut": "d" },
+    "8": { "label": "Export", "shortcut": "e" },
+    "9": { "label": "Fullscreen", "shortcut": "f" }
+  },
+  "dial": {
+    "cw": { "shortcut": "ctrl+equal" },
+    "ccw": { "shortcut": "ctrl+minus" },
+    "press": { "shortcut": "space" }
+  },
+  "p1": { "label": "Presets", "shortcut": "p" },
+  "p2": { "label": "Masks", "shortcut": "m" }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "default",
+  "name": "Desktop",
+  "match": {},
+  "keys": {
+    "1": { "label": "Back", "shortcut": "alt+left" },
+    "2": { "label": "Forward", "shortcut": "alt+right" },
+    "3": { "label": "Terminal", "command": ["omarchy-launch-terminal"] },
+    "4": { "label": "Files", "command": ["nautilus"] },
+    "5": { "label": "Screenshot", "command": ["omarchy-capture-screenshot"] },
+    "6": { "label": "Volume", "command": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"] },
+    "7": { "label": "Lock", "command": ["omarchy-system-lock"] },
+    "8": { "label": "Browser", "command": ["omarchy-launch-browser"] },
+    "9": { "label": "Menu", "shortcut": "super+space" }
+  },
+  "dial": {
+    "cw": { "shortcut": "alt+Tab" },
+    "ccw": { "shortcut": "alt+shift+Tab" },
+    "press": { "shortcut": "super+space" }
+  },
+  "p1": { "label": "Workspace -", "shortcut": "super+bracketleft" },
+  "p2": { "label": "Workspace +", "shortcut": "super+bracketright" }
+}

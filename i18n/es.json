@@ -1,0 +1,14 @@
+{
+  "bar.open": "Abrir MX Console",
+  "panel.title": "MX Creative Console",
+  "panel.daemonDown": "El daemon no está en marcha",
+  "panel.noDevice": "Ningún console conectado",
+  "panel.connected": "%1 conectado",
+  "panel.profile": "Perfil",
+  "panel.none": "ninguno",
+  "panel.pinned": "fijado",
+  "panel.auto": "Auto",
+  "panel.reload": "Recargar",
+  "panel.identify": "Identificar",
+  "panel.startHint": "Arráncalo con: systemctl --user start mxconsole"
+}

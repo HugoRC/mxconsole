@@ -1,0 +1,19 @@
+[Unit]
+Description=MX Creative Console daemon
+Documentation=https://github.com/logilinux
+# The device nodes only appear once udev has run, and the daemon needs the
+# compositor's environment to inject keys and read window focus.
+After=graphical-session.target udev.service
+PartOf=graphical-session.target
+# A binding that cannot run (missing wtype, a dead device) should be reported
+# and retried, not treated as a reason to give up for good.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/mxconsole-daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

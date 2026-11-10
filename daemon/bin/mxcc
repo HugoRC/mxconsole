@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Entry point for the mxcc command line.
+
+The import path has to find `mxconsole` whether this script sits in a repo
+checkout (`<repo>/daemon/bin/`) or installed (`~/.local/bin/`, with the package
+under `~/.local/lib/mxconsole`). Resolve both rather than assume one.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+_here = os.path.dirname(os.path.abspath(__file__))
+
+for _candidate in (
+    os.path.dirname(_here),                                # repo: <repo>/daemon
+    os.path.join(os.path.dirname(_here), "lib", "mxconsole"),  # installed
+):
+    if os.path.isdir(os.path.join(_candidate, "mxconsole")):
+        sys.path.insert(0, _candidate)
+        break
+
+from mxconsole.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

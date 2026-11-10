@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Entry point for the mxconsole daemon.
+
+Works from a repo checkout (`<repo>/daemon/bin/`) and from an install
+(`~/.local/bin/`, with the package and profiles under `~/.local/lib/mxconsole`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import signal
+import sys
+
+_here = os.path.dirname(os.path.abspath(__file__))
+
+_installed = None
+for _candidate in (
+    os.path.dirname(_here),                                    # repo: <repo>/daemon
+    os.path.join(os.path.dirname(_here), "lib", "mxconsole"),  # installed
+):
+    if os.path.isdir(os.path.join(_candidate, "mxconsole")):
+        sys.path.insert(0, _candidate)
+        _installed = _candidate
+        break
+
+from mxconsole.daemon import Daemon, DaemonConfig  # noqa: E402
+
+
+def _default_profiles() -> str:
+    """Where the packaged profiles live, in either layout."""
+    if _installed and os.path.isdir(os.path.join(_installed, "profiles")):
+        return os.path.join(_installed, "profiles")
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(repo, "profiles")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="MX Creative Console daemon")
+    parser.add_argument("--profiles", default=_default_profiles(),
+                        help="built-in profiles directory")
+    parser.add_argument("--user-profiles",
+                        default=os.path.expanduser("~/.config/mxconsole/profiles"),
+                        help="user profiles directory")
+    parser.add_argument("--runtime-dir", default=None,
+                        help="where the control socket and status live")
+    parser.add_argument("--theme-dir", default=None,
+                        help="Omarchy theme directory to take colours from")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="log bindings instead of sending them")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="mxconsole: %(levelname)s %(message)s",
+    )
+
+    runtime = args.runtime_dir or os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    config = DaemonConfig(
+        builtin_profiles=args.profiles,
+        user_profiles=args.user_profiles,
+        runtime_dir=runtime,
+        theme_dir=args.theme_dir,
+        dry_run=args.dry_run,
+    )
+
+    daemon = Daemon(config)
+
+    def _stop(_signum, _frame):
+        daemon.stop()
+
+    signal.signal(signal.SIGINT, _stop)
+    signal.signal(signal.SIGTERM, _stop)
+
+    daemon.run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
