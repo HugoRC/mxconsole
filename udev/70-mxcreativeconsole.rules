@@ -24,8 +24,12 @@ SUBSYSTEM=="input",  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="bc00", TAG+="ua
 # rules above can never fire for it. Match the device's own name instead, which
 # survives either transport. `/dev/input/eventN` carries no uaccess by default,
 # so without this the daemon gets permission denied on a paired dialpad.
-SUBSYSTEM=="input", ATTRS{name}=="*Creative Dialpad*", TAG+="uaccess"
-# Some firmware reports the name without the "Creative".
-SUBSYSTEM=="input", ATTRS{name}=="MX Dialpad*", TAG+="uaccess"
-# The Bluetooth HID node itself, in case anything needs to read it directly.
+#
+# The names are taken from a real paired unit: the input node is
+# "MX Dialpad Mouse" and the hidraw node is "MX Dialpad" (neither says
+# "Creative", so a pattern built from the product name alone would miss both).
+SUBSYSTEM=="input",  ATTRS{name}=="MX Dialpad*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{name}=="MX Dialpad*", TAG+="uaccess"
+# In case another firmware revision reports the full product name.
+SUBSYSTEM=="input",  ATTRS{name}=="*Creative Dialpad*", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{name}=="*Creative Dialpad*", TAG+="uaccess"

@@ -61,6 +61,16 @@ _TRIGGERS = ("cw", "ccw", "press")
 _PAGE_KEYS = ("p1", "p2")
 _WHEEL_TRIGGERS = ("cw", "ccw")
 
+# Measured on real hardware: the dial is a smooth encoder emitting ~1 step per
+# degree (~400 a turn), so one action per step makes volume or zoom jump to the
+# limit. The roller is detented (~24 clicks a turn), where one step per action
+# is already correct.
+DEFAULT_DIAL_STEP = 12
+DEFAULT_WHEEL_STEP = 1
+
+# The dial and wheel sections accept their triggers plus this scalar.
+_STEP_KEY = "step"
+
 # The dialpad's four buttons. The names come from the upstream driver's
 # DialpadButton enum; underneath they are mouse side buttons (BTN_SIDE,
 # BTN_EXTRA, BTN_FORWARD, BTN_BACK).
@@ -145,6 +155,22 @@ class Binding:
         if self.text is not None:
             out["text"] = self.text
         return out
+
+
+def _step_from(value, where: str, default: int) -> int:
+    """Validate a `"step"` scalar: a positive whole number of device steps.
+
+    One action per raw step is right for a detented control but far too fast
+    for the smooth dial, so profiles reduce it. Reject nonsense here rather
+    than letting a 0 turn into a division by zero at event time.
+    """
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ProfileError(f"{where} must be a whole number of device steps")
+    if value < 1:
+        raise ProfileError(f"{where} must be at least 1 (got {value})")
+    return value
 
 
 def _binding_from(raw: Any, where: str) -> Binding:
@@ -237,6 +263,12 @@ class Profile:
     # The dialpad's four round buttons.
     buttons: Dict[str, Binding] = dataclasses.field(default_factory=dict)
     page: Dict[str, Binding] = dataclasses.field(default_factory=dict)
+    # Device steps that make up one action. The dial is a smooth encoder — a
+    # single turn emits hundreds of steps — so it needs reducing or volume and
+    # zoom fly to their limits. The roller is detented, so one step is already
+    # one deliberate click and stays at 1.
+    dial_step: int = DEFAULT_DIAL_STEP
+    wheel_step: int = DEFAULT_WHEEL_STEP
     # A built-in profile loses to a user profile with the same id.
     builtin: bool = True
 
@@ -290,18 +322,20 @@ def _profile_from(raw: Any, *, builtin: bool, source: str) -> Profile:
     dial_raw = raw.get("dial", {})
     if not isinstance(dial_raw, dict):
         raise ProfileError(f"{source}: 'dial' must be an object")
-    unknown = set(dial_raw) - set(_TRIGGERS)
+    unknown = set(dial_raw) - set(_TRIGGERS) - {_STEP_KEY}
     if unknown:
         raise ProfileError(f"{source}.dial: unknown trigger(s): {', '.join(sorted(unknown))}")
     dial = {t: _binding_from(dial_raw.get(t), f"{source}.dial.{t}") for t in _TRIGGERS}
+    dial_step = _step_from(dial_raw.get(_STEP_KEY), f"{source}.dial.{_STEP_KEY}", DEFAULT_DIAL_STEP)
 
     wheel_raw = raw.get("wheel", {})
     if not isinstance(wheel_raw, dict):
         raise ProfileError(f"{source}: 'wheel' must be an object")
-    unknown = set(wheel_raw) - set(_WHEEL_TRIGGERS)
+    unknown = set(wheel_raw) - set(_WHEEL_TRIGGERS) - {_STEP_KEY}
     if unknown:
         raise ProfileError(f"{source}.wheel: unknown trigger(s): {', '.join(sorted(unknown))}")
     wheel = {t: _binding_from(wheel_raw.get(t), f"{source}.wheel.{t}") for t in _WHEEL_TRIGGERS}
+    wheel_step = _step_from(wheel_raw.get(_STEP_KEY), f"{source}.wheel.{_STEP_KEY}", DEFAULT_WHEEL_STEP)
 
     buttons_raw = raw.get("buttons", {})
     if not isinstance(buttons_raw, dict):
@@ -331,6 +365,8 @@ def _profile_from(raw: Any, *, builtin: bool, source: str) -> Profile:
         wheel=wheel,
         buttons=buttons,
         page=page,
+        dial_step=dial_step,
+        wheel_step=wheel_step,
         builtin=builtin,
     )
 

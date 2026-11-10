@@ -51,7 +51,15 @@ REL_HWHEEL_HI_RES = 0x0C
 # keeping their axes apart lets a profile bind each one differently.
 DIAL_AXES = (REL_HWHEEL, REL_HWHEEL_HI_RES)
 WHEEL_AXES = (REL_WHEEL, REL_WHEEL_HI_RES)
-HI_RES_AXES = (REL_HWHEEL_HI_RES, REL_WHEEL_HI_RES, REL_MISC)
+# Only the two hi-res axes: a real unit advertises no REL_MISC, and listing it
+# here would silently route a stray REL_MISC event to the dial.
+HI_RES_AXES = (REL_HWHEEL_HI_RES, REL_WHEEL_HI_RES)
+
+# One step of either control arrives as 120 hi-res units. Measured on hardware:
+# the dial is a smooth encoder emitting ~1 step per degree (~400 a turn) while
+# the roller is detented (~24 clicks a turn), which is why the two need
+# different per-profile step counts.
+UNITS_PER_STEP = 120
 
 # The dialpad's four buttons, from the upstream driver's DialpadButton enum.
 # They are mouse side buttons underneath: 275 BTN_SIDE, 276 BTN_EXTRA,

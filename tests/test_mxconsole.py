@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "daemon"))
 
@@ -359,6 +360,41 @@ class ProfileLoadingTests(unittest.TestCase):
             with self.assertRaises(ProfileError):
                 load_profiles([directory])
 
+    def test_step_is_read_from_the_dial_and_wheel_sections(self):
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {
+                "id": "tuned",
+                "dial": {"step": 30, "cw": {"shortcut": "plus"}},
+                "wheel": {"step": 4, "cw": {"shortcut": "a"}},
+            }
+            with open(os.path.join(directory, "tuned.json"), "w") as handle:
+                json.dump(payload, handle)
+            profile = load_profiles([directory])[0]
+            self.assertEqual(profile.dial_step, 30)
+            self.assertEqual(profile.wheel_step, 4)
+            # And the scalar must not be mistaken for a trigger.
+            self.assertEqual(profile.dial["cw"].shortcut, "plus")
+
+    def test_step_defaults_differ_between_the_smooth_dial_and_detented_roller(self):
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {"id": "plain", "dial": {"cw": {"shortcut": "a"}}}
+            with open(os.path.join(directory, "plain.json"), "w") as handle:
+                json.dump(payload, handle)
+            profile = load_profiles([directory])[0]
+            # The dial is smooth and needs reducing; the roller is clicky.
+            self.assertEqual(profile.dial_step, 12)
+            self.assertEqual(profile.wheel_step, 1)
+
+    def test_bad_step_values_rejected(self):
+        for bad in (0, -3, "fast", 2.5, True):
+            with self.subTest(step=bad):
+                with tempfile.TemporaryDirectory() as directory:
+                    payload = {"id": "bad", "dial": {"step": bad}}
+                    with open(os.path.join(directory, "bad.json"), "w") as handle:
+                        json.dump(payload, handle)
+                    with self.assertRaises(ProfileError):
+                        load_profiles([directory])
+
 
 class KernelHeaderTests(unittest.TestCase):
     """Pin the evdev constants against the kernel's own header.
@@ -422,20 +458,42 @@ class KernelHeaderTests(unittest.TestCase):
 
 
 class DeviceDiscoveryTests(unittest.TestCase):
-    def test_find_dialpad_locates_by_name(self):
-        """The name path is the only one that works over Bluetooth.
+    @staticmethod
+    def _fake_inputs(directory, devices):
+        """Build a minimal sysfs tree, so discovery can be tested hermetically.
 
-        There is no dialpad on this machine, so the assertion uses the
-        keypad's own input node: it is matched by name and has no bc00 id, so
-        finding it proves the name lookup works without the hardware.
+        Reading the real /sys/class/input makes a test that passes only on a
+        machine which happens to lack the hardware — which is not a test. The
+        "no dialpad" case went red the moment a real one was paired.
         """
-        node = device.find_dialpad(name_hints=("mx creative keypad",))
+        for event, name in devices.items():
+            node = os.path.join(directory, event, "device")
+            os.makedirs(node, exist_ok=True)
+            with open(os.path.join(node, "name"), "w", encoding="utf-8") as handle:
+                handle.write(name + "\n")
+        return directory
+
+    def test_find_dialpad_locates_by_name_over_bluetooth(self):
+        """Matching by name is the only route that works over Bluetooth.
+
+        A paired BLE device has no USB ancestor, so there are no ids to read.
+        "MX Dialpad Mouse" is the name a real paired unit reports.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            self._fake_inputs(directory, {"event29": "MX Dialpad Mouse"})
+            with mock.patch.object(device, "_SYSFS_INPUT", directory):
+                node = device.find_dialpad()
         self.assertIsNotNone(node, "name matching found nothing")
-        self.assertIn("keypad", node.name.lower(), node.name)
+        self.assertEqual(node.name, "MX Dialpad Mouse")
+        self.assertTrue(node.path.endswith("event29"), node.path)
 
     def test_find_dialpad_returns_none_when_absent(self):
-        # Nothing on this machine answers to the real dialpad names.
-        self.assertIsNone(device.find_dialpad())
+        with tempfile.TemporaryDirectory() as directory:
+            self._fake_inputs(
+                directory, {"event3": "Some Keyboard", "event4": "Some Mouse"}
+            )
+            with mock.patch.object(device, "_SYSFS_INPUT", directory):
+                self.assertIsNone(device.find_dialpad())
 
     def test_input_listing_reports_ids_for_usb_devices(self):
         keypad_nodes = [i for i in device.list_inputs() if "MX Creative Keypad" in i.name]

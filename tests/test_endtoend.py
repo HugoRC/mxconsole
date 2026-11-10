@@ -129,18 +129,18 @@ class DeviceToActionTests(unittest.TestCase):
 
     def test_dial_turns_fire_cw_and_ccw(self):
         self.daemon.active = Profile(
-            id="dial", name="Dial",
+            id="dial", name="Dial", dial_step=1,
             dial={"cw": Binding(shortcut="ctrl+equal"), "ccw": Binding(shortcut="ctrl+minus")},
         )
         self.runner.fired.clear()
-        # One full detent of high-resolution movement, clockwise. 0x0C is
-        # REL_HWHEEL_HI_RES — the dial's fine axis, which an earlier revision
-        # mislabelled as 0x0B and so never saw.
-        self.daemon._handle_rotation(0x0C, 120)
+        # 0x0C is REL_HWHEEL_HI_RES — the dial's fine axis, which an earlier
+        # revision mislabelled as 0x0B and so never saw. One device step is
+        # UNITS_PER_STEP units.
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
         self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+equal"])
 
         self.runner.fired.clear()
-        self.daemon._handle_rotation(0x0C, -120)
+        self.daemon._handle_rotation(0x0C, -device.UNITS_PER_STEP)
         self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+minus"])
 
     def test_dial_coarse_step_fires(self):
@@ -151,15 +151,68 @@ class DeviceToActionTests(unittest.TestCase):
         self.daemon._handle_rotation(0x06, 1)  # REL_HWHEEL, one low-res step
         self.assertEqual([b.shortcut for b in self.runner.fired], ["plus"])
 
-    def test_partial_dial_turn_does_not_fire(self):
+    def test_partial_step_accumulates_then_fires(self):
+        """A fraction of one step is held over, not thrown away."""
         self.daemon.active = Profile(
-            id="dial", name="Dial", dial={"cw": Binding(shortcut="x")},
+            id="dial", name="Dial", dial_step=1,
+            dial={"cw": Binding(shortcut="x")},
         )
         self.runner.fired.clear()
-        self.daemon._handle_rotation(0x0C, 60)   # half a detent
+        half = device.UNITS_PER_STEP // 2
+        self.daemon._handle_rotation(0x0C, half)  # half a step
         self.assertEqual(self.runner.fired, [])
-        self.daemon._handle_rotation(0x0C, 60)   # completes the detent
+        self.daemon._handle_rotation(0x0C, half)  # completes it
         self.assertEqual([b.shortcut for b in self.runner.fired], ["x"])
+
+    def test_smooth_dial_needs_twelve_steps_per_action_by_default(self):
+        """The dial is a smooth encoder: one turn emits ~400 steps.
+
+        Firing on every one made volume jump straight to its limit, which is
+        the bug the step count exists to fix.
+        """
+        self.daemon.active = Profile(
+            id="dial", name="Dial",
+            dial={"cw": Binding(shortcut="louder")},
+        )
+        self.runner.fired.clear()
+        # Eleven steps are not yet one action.
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP * 11)
+        self.assertEqual(self.runner.fired, [])
+        # The twelfth completes exactly one.
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["louder"])
+
+    def test_detented_roller_fires_once_per_click(self):
+        """The roller is clicky (~24 a turn), so one step is already a step."""
+        self.daemon.active = Profile(
+            id="wheel", name="Wheel",
+            wheel={"cw": Binding(shortcut="next")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x0B, device.UNITS_PER_STEP)  # REL_WHEEL_HI_RES
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["next"])
+
+    def test_coarse_echo_is_ignored_once_hi_res_is_seen(self):
+        """The device sends a coarse step *and* its hi-res units for the same
+        movement, so acting on both fired every single step twice."""
+        self.daemon.active = Profile(
+            id="dial", name="Dial", dial_step=1,
+            dial={"cw": Binding(shortcut="plus")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)  # hi-res first
+        self.daemon._handle_rotation(0x06, 1)                      # its coarse echo
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["plus"])
+
+    def test_coarse_step_still_works_before_any_hi_res(self):
+        """A device that only reports the coarse axis must keep working."""
+        self.daemon.active = Profile(
+            id="dial", name="Dial", dial={"cw": Binding(shortcut="plus")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x06, 1)
+        self.daemon._handle_rotation(0x06, 1)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["plus", "plus"])
 
     def test_roller_is_a_separate_control_from_the_dial(self):
         self.daemon.active = Profile(

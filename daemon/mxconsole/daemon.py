@@ -49,6 +49,24 @@ _HYPR_ACTIVEWINDOW = "activewindow>>"
 _RECONNECT_SECONDS = 2.0
 
 
+def _describe(binding: Binding) -> str:
+    """Short human description of a binding, for the log.
+
+    A labelled binding uses its label; an unlabelled one would otherwise log as
+    "?", which tells you nothing when the question is "what did that key just
+    do?".
+    """
+    if binding.label:
+        return binding.label
+    if binding.shortcut:
+        return binding.shortcut
+    if binding.command:
+        return " ".join(binding.command[:2])
+    if binding.text:
+        return f"text {binding.text[:20]!r}"
+    return "?"
+
+
 class DaemonConfig:
     """Where things live. Kept explicit so tests can point it at a tempdir."""
 
@@ -107,6 +125,9 @@ class Daemon:
         self._last_reconnect = 0.0
         # Leftover hi-res units per rotary control ("dial" / "wheel").
         self._pending_hi: Dict[str, int] = {}
+        # Rotary controls which have proved they report a hi-res axis, so
+        # their coarse twin can be ignored instead of double-counting.
+        self._hires_seen: set[str] = set()
         self._active_key: Optional[int] = None
         # A permission failure will not fix itself within a session, so say it
         # once and then stop shouting: the user has to install the udev rule.
@@ -376,8 +397,11 @@ class Daemon:
                 return True
             for ev_type, code, value in device.iter_events(data):
                 if ev_type == device.EV_REL and value:
+                    log.debug("dialpad raw rel: code=%d value=%d", code, value)
                     self._handle_rotation(code, value)
                 elif ev_type == device.EV_KEY:
+                    if value:
+                        log.debug("dialpad raw key: code=%d value=%d", code, value)
                     self._handle_dialpad_key(code, value)
 
     def _handle_dialpad_key(self, code: int, value: int) -> None:
@@ -404,15 +428,21 @@ class Daemon:
 
         if code in device.HI_RES_AXES:
             control = "wheel" if code == device.REL_WHEEL_HI_RES else "dial"
+            # Remember that this control really does report hi-res, so its
+            # coarse twin can be ignored below.
+            self._hires_seen.add(control)
             # Accumulate per control: mixing the dial's remainder with the
             # roller's would make both feel jumpy.
             pending = self._pending_hi.get(control, 0) + value
             section = self.active.wheel if control == "wheel" else self.active.dial
-            # 120 hi-res units is one detent, so fire once per whole detent and
-            # a slow turn stays smooth instead of stepping.
-            while abs(pending) >= 120:
+            steps = self.active.wheel_step if control == "wheel" else self.active.dial_step
+            step_units = device.UNITS_PER_STEP * steps
+            # Fire once per `steps` whole steps, so a slow turn stays smooth
+            # instead of stepping and a fast one does not fire hundreds of
+            # times.
+            while abs(pending) >= step_units:
                 direction = 1 if pending > 0 else -1
-                pending -= direction * 120
+                pending -= direction * step_units
                 binding = section.get("cw" if direction > 0 else "ccw", Binding())
                 self._run_binding(binding, f"{control} {'cw' if direction > 0 else 'ccw'}")
             self._pending_hi[control] = pending
@@ -420,6 +450,13 @@ class Daemon:
 
         if code in device.DIAL_AXES or code in device.WHEEL_AXES:
             control = "wheel" if code in device.WHEEL_AXES else "dial"
+            # The device reports a coarse step *and* its 120 hi-res units for
+            # the same movement. Acting on both would double every step, so
+            # once the hi-res axis has been seen, the coarse one is just the
+            # echo of a turn the hi-res path already counted.
+            if control in self._hires_seen:
+                log.debug("dialpad: ignoring coarse %s echo (value %d)", control, value)
+                return
             section = self.active.wheel if control == "wheel" else self.active.dial
             binding = section.get("cw" if value > 0 else "ccw", Binding())
             self._run_binding(binding, f"{control} {'cw' if value > 0 else 'ccw'}")
@@ -434,7 +471,7 @@ class Daemon:
             return
         try:
             ok = self.runner.run(binding)
-            log.debug("%s -> %s (%s)", what, binding.label or "?", "ran" if ok else "no-op")
+            log.debug("%s -> %s (%s)", what, _describe(binding), "ran" if ok else "no-op")
         except MissingToolError as exc:
             log.warning("%s: %s", what, exc)
 
@@ -680,6 +717,8 @@ class Daemon:
         self.dialpad_path = ""
         self.dialpad_name = ""
         self._pending_hi.clear()
+        # A different unit may not report hi-res at all, so relearn it.
+        self._hires_seen.clear()
         self._write_status()
 
     def _shutdown(self) -> None:

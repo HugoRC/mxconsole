@@ -116,8 +116,12 @@ A profile can bind all of it:
 
 ```json
 {
-  "dial":  { "cw": { "shortcut": "ctrl+equal" }, "ccw": { "shortcut": "ctrl+minus" },
-             "press": { "shortcut": "space" } },
+  "dial": {
+    "step": 12,
+    "cw": { "shortcut": "ctrl+equal" },
+    "ccw": { "shortcut": "ctrl+minus" },
+    "press": { "shortcut": "space" }
+  },
   "wheel": { "cw": { "shortcut": "right" }, "ccw": { "shortcut": "left" } },
   "buttons": {
     "top_left":     { "label": "Info",  "shortcut": "i" },
@@ -128,10 +132,59 @@ A profile can bind all of it:
 }
 ```
 
-`dial` is the big knob (fine, continuous movement, accumulated to one action
-per detent). `wheel` is the small roller — a **separate** control, so it can do
-something else. `buttons` are the four round ones, named by their position on
-the device. Any control you leave out simply does nothing.
+`dial` is the big knob. `wheel` is the small roller — a **separate** control, so
+it can do something else. `buttons` are the four round ones, named by their
+position on the device. Any control you leave out simply does nothing.
+
+### `step`, and why the dial needs it
+
+The two rotary controls are physically different, and the defaults reflect it:
+
+| Control | Feel | Steps per turn | Default `step` |
+|---|---|---|---|
+| Dial | smooth, no clicks | ~400 | **12** |
+| Roller | detented, clicks | ~24 | **1** |
+
+The dial is a smooth encoder: a single turn emits *hundreds* of steps, and one
+step is roughly one degree. Firing one action per step made volume and zoom
+jump straight to their limits, so `step` says how many device steps make one
+action. Set `"step": 1` for maximum sensitivity, or raise it for a slower dial:
+
+```json
+"dial": { "step": 24, "cw": { "command": ["omarchy-audio-output-volume", "raise"] } }
+```
+
+The roller is clicky, so one click is already one deliberate action and its
+default is 1. It takes a `step` too, if you want it coarser.
+
+The device reports each movement **twice** — a coarse axis and 120 hi-res units
+for the same step — so the daemon acts on the hi-res axis and ignores the
+coarse echo once it knows the control reports both. Handling both fired every
+single step twice.
+
+### Switching workspaces on Omarchy
+
+Compositor actions have to be **commands**, not shortcuts: synthetic key events
+reach applications but do not trigger Hyprland's own global binds, so a
+`"shortcut": "super+tab"` would do nothing. Omarchy Quattro also wraps
+`hyprctl dispatch` in a Lua layer, so Hyprland's usual raw syntax fails:
+
+```bash
+# Wrong on Quattro — it is parsed as Lua and errors out:
+hyprctl dispatch workspace 4
+
+# Right — the dispatcher object the Lua config itself uses:
+hyprctl dispatch 'hl.dsp.focus({ workspace = "m+1" })'
+```
+
+Which is what the bundled desktop profile does for the roller:
+
+```json
+"wheel": {
+  "cw":  { "label": "Next desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] },
+  "ccw": { "label": "Prev desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] }
+}
+```
 
 The four buttons are mouse side buttons underneath (`BTN_SIDE`, `BTN_EXTRA`,
 `BTN_FORWARD`, `BTN_BACK`), and the axes are the standard `REL_HWHEEL` /

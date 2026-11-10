@@ -45,6 +45,10 @@
     "ccw": { "command": ["omarchy-audio-output-volume", "lower"] },
     "press": { "command": ["omarchy-audio-output-volume", "mute-toggle"] }
   },
+  "wheel": {
+    "cw": { "label": "Next desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] },
+    "ccw": { "label": "Prev desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] }
+  },
   "p1": {
     "label": "Screenshot",
     "command": ["omarchy-capture-screenshot", "region", "save"]
