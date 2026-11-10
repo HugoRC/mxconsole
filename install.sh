@@ -43,7 +43,10 @@ fi
 say "installing the daemon into $LIB_DIR"
 mkdir -p "$LIB_DIR" "$BIN_DIR" "$CONFIG_DIR"
 rm -rf "$LIB_DIR/mxconsole" "$LIB_DIR/profiles"
-cp -r "$REPO/daemon/mxconsole" "$LIB_DIR/mxconsole"
+# Copy the package without bytecode caches: they are interpreter-version
+# specific and stale ones in an install are pure confusion.
+(cd "$REPO/daemon" && tar --exclude='__pycache__' --exclude='*.pyc' -cf - mxconsole) \
+  | (cd "$LIB_DIR" && tar -xf -)
 
 # Refresh the built-in profiles but never touch the user's own (they live in
 # ~/.config/mxconsole/profiles).
