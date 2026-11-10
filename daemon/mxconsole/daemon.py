@@ -111,6 +111,7 @@ class Daemon:
         # A permission failure will not fix itself within a session, so say it
         # once and then stop shouting: the user has to install the udev rule.
         self._permission_warned = False
+        self._dialpad_permission_warned = False
 
     # ------------------------------------------------------------ lifecycle
 
@@ -220,6 +221,17 @@ class Daemon:
             if dial is not None:
                 try:
                     fd = os.open(dial.path, os.O_RDONLY | os.O_NONBLOCK)
+                except PermissionError:
+                    if not self._dialpad_permission_warned:
+                        log.error(
+                            "found the dialpad at %s but cannot read it: permission "
+                            "denied. Over Bluetooth there are no USB ids for the udev "
+                            "rule to match, so it needs the name-based rule; re-run "
+                            "./install.sh (or enable-device-access.sh) and replug.",
+                            dial.path,
+                        )
+                        self._dialpad_permission_warned = True
+                    fd = -1
                 except OSError as exc:
                     log.warning("cannot open %s: %s", dial.path, exc)
                     fd = -1
@@ -227,6 +239,7 @@ class Daemon:
                     self.dialpad_fd = fd
                     self.dialpad_path = dial.path
                     self.dialpad_name = dial.name
+                    self._dialpad_permission_warned = False
                     log.info("dialpad connected on %s (%s)", dial.path, dial.name)
                     self._write_status()
 

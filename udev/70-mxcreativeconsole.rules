@@ -8,9 +8,24 @@
 # `uaccess` hands the node to whoever is logged in on the seat and takes it
 # back on logout, which is safer than a world-writable 0666 or a static group.
 
-# MX Creative Keypad (046d:c354)
+# ---------------------------------------------------------------- keypad (USB)
+# MX Creative Keypad, 046d:c354. Wired USB-C, so the ids are always there.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c354", TAG+="uaccess"
 
-# MX Creative Dialpad (046d:bc00)
+# -------------------------------------------------- dialpad by USB ids (Bolt)
+# Matches when the dialpad talks through a Logi Bolt receiver, which puts it
+# back on the USB bus under its own ids.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="bc00", TAG+="uaccess"
 SUBSYSTEM=="input",  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="bc00", TAG+="uaccess"
+
+# ---------------------------------------------- dialpad by name (Bluetooth LE)
+# The dialpad's normal connection is Bluetooth, and a paired BLE device has no
+# USB ancestor at all — so there is no idVendor/idProduct to match and the two
+# rules above can never fire for it. Match the device's own name instead, which
+# survives either transport. `/dev/input/eventN` carries no uaccess by default,
+# so without this the daemon gets permission denied on a paired dialpad.
+SUBSYSTEM=="input", ATTRS{name}=="*Creative Dialpad*", TAG+="uaccess"
+# Some firmware reports the name without the "Creative".
+SUBSYSTEM=="input", ATTRS{name}=="MX Dialpad*", TAG+="uaccess"
+# The Bluetooth HID node itself, in case anything needs to read it directly.
+SUBSYSTEM=="hidraw", ATTRS{name}=="*Creative Dialpad*", TAG+="uaccess"
