@@ -61,6 +61,7 @@ mxcc profiles        # list profiles, * marks the active one
 mxcc set rapidraw    # pin a profile by hand
 mxcc set auto        # go back to following the focused window
 mxcc reload          # re-read profile files after editing them
+mxcc repaint         # reconnect the device and redraw every key
 mxcc identify        # flash each key in turn, to check the mapping
 mxcc inputs          # list input devices, to find the dialpad
 mxcc check DIR       # validate a profile directory
@@ -161,6 +162,27 @@ The device reports each movement **twice** — a coarse axis and 120 hi-res unit
 for the same step — so the daemon acts on the hi-res axis and ignores the
 coarse echo once it knows the control reports both. Handling both fired every
 single step twice.
+
+### After the machine sleeps
+
+Suspending or hibernating powers the USB bus down, so the keypad comes back as
+a **new device** with a blank framebuffer and no memory of the diversion
+reports that make the P buttons reach us. The daemon notices on its own and
+puts the console back, so nothing needs pressing to wake it.
+
+It cannot learn this from the device: a hidraw node whose USB device
+re-enumerated elsewhere does not necessarily become readable, so a daemon
+reading it would wait forever on a dead descriptor. Two clocks answer instead —
+`CLOCK_BOOTTIME` keeps counting while the machine is asleep and
+`CLOCK_MONOTONIC` does not, so the difference between how far each has moved is
+exactly the sleep. The wall clock is deliberately not used, because NTP steps
+it too and a clock correction is not a resume.
+
+If the keys ever do come back dark, this forces the same recovery by hand:
+
+```bash
+mxcc repaint
+```
 
 ### Switching workspaces on Omarchy
 

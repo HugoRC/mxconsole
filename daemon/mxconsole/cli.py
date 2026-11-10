@@ -126,6 +126,25 @@ def _cmd_identify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_repaint(args: argparse.Namespace) -> int:
+    """Re-open both device halves, which re-sends the init reports and redraws.
+
+    Exists mainly because a resume does this automatically and a user needs a
+    way to prove that it happened, or to recover by hand if it did not.
+    """
+    reply = _send({"command": "repaint"}, args.socket, timeout=20.0)
+    if not reply.get("ok"):
+        print(reply.get("error", "failed"), file=sys.stderr)
+        return 1
+    print(
+        "repainted — keypad {0}, dialpad {1}".format(
+            "ok" if reply.get("keypad") else "not connected",
+            "ok" if reply.get("dialpad") else "not connected",
+        )
+    )
+    return 0
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
     """Validate a profile directory without needing the daemon."""
     try:
@@ -205,6 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     identify = sub.add_parser("identify", help="flash each key in turn")
     identify.set_defaults(func=_cmd_identify)
+
+    repaint = sub.add_parser(
+        "repaint", help="reconnect the device and redraw every key"
+    )
+    repaint.set_defaults(func=_cmd_repaint)
 
     inputs = sub.add_parser("inputs", help="list input devices and locate the dialpad")
     inputs.add_argument("--json", action="store_true")

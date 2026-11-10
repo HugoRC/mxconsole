@@ -48,6 +48,12 @@ _HYPR_ACTIVEWINDOW = "activewindow>>"
 # Re-check for a replugged device this often while disconnected.
 _RECONNECT_SECONDS = 2.0
 
+# Any unaccounted-for gap at all means the machine slept: CLOCK_BOOTTIME and
+# CLOCK_MONOTONIC differ only by time spent suspended, so this threshold is
+# about clock_read noise (sub-millisecond) rather than about sleeping "long
+# enough". A resume is a resume whether it lasted ten seconds or ten hours.
+_RESUME_GAP_SECONDS = 1.0
+
 
 def _describe(binding: Binding) -> str:
     """Short human description of a binding, for the log.
@@ -128,6 +134,12 @@ class Daemon:
         # Rotary controls which have proved they report a hi-res axis, so
         # their coarse twin can be ignored instead of double-counting.
         self._hires_seen: set[str] = set()
+        # Two clocks, to notice a suspend. CLOCK_BOOTTIME counts while the
+        # machine is asleep and CLOCK_MONOTONIC does not, so the difference
+        # between how far each has moved since the last tick is exactly how
+        # long the machine slept.
+        self._last_boot = self._boot_seconds()
+        self._last_mono = self._mono_seconds()
         self._active_key: Optional[int] = None
         # A permission failure will not fix itself within a session, so say it
         # once and then stop shouting: the user has to install the udev rule.
@@ -631,6 +643,16 @@ class Daemon:
             self._repaint(None)
             return {"ok": True}
 
+        if command == "repaint":
+            # The same path a resume takes, on demand: used to check a fix, to
+            # recover by hand, and to prove the reconnect really repaints.
+            self._reconnect_console()
+            return {
+                "ok": True,
+                "keypad": self.keypad_fd is not None,
+                "dialpad": self.dialpad_fd is not None,
+            }
+
         return {"ok": False, "error": f"unknown command: {command}"}
 
     # ------------------------------------------------------------------ run
@@ -652,6 +674,13 @@ class Daemon:
             self._shutdown()
 
     def _tick(self) -> None:
+        # Checked first, because a resume invalidates the devices: everything
+        # below would otherwise work off dead file descriptors and an unlit
+        # keypad until something else happened to go wrong.
+        gap = self._suspend_gap()
+        if gap >= _RESUME_GAP_SECONDS:
+            self._resumed(gap)
+
         now = time.monotonic()
         if now - self._last_reconnect >= _RECONNECT_SECONDS:
             self._last_reconnect = now
@@ -693,6 +722,52 @@ class Daemon:
                 self._read_hyprland()
             elif kind == "control":
                 self._accept()
+
+    def _boot_seconds(self) -> float:
+        """Time since boot including suspend — keeps counting while asleep."""
+        return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+    def _mono_seconds(self) -> float:
+        """Time since boot excluding suspend — stops while asleep."""
+        return time.monotonic()
+
+    def _suspend_gap(self) -> float:
+        """Seconds the machine spent asleep since this was last asked.
+
+        The device gives no signal of its own: a hidraw node whose USB device
+        re-enumerated somewhere else does not necessarily become readable, so
+        the daemon can sit forever on a dead descriptor with a dark keypad and
+        never be told. Two clocks answer it instead — CLOCK_BOOTTIME counts
+        through a suspend and CLOCK_MONOTONIC does not, so the difference
+        between how far each moved is exactly the sleep. Deliberately not the
+        wall clock, which also jumps on an NTP correction, and that is not a
+        resume.
+        """
+        boot = self._boot_seconds()
+        mono = self._mono_seconds()
+        gap = (boot - self._last_boot) - (mono - self._last_mono)
+        self._last_boot = boot
+        self._last_mono = mono
+        return gap
+
+    def _resumed(self, gap: float) -> None:
+        """Put the console back after the machine has slept."""
+        log.info(
+            "resumed from sleep (%.0fs unaccounted for); reconnecting the console", gap
+        )
+        self._reconnect_console()
+
+    def _reconnect_console(self) -> None:
+        """Drop both device halves and take them back, repainting on the way.
+
+        Reconnecting is not merely a retry. Sleeping powers the USB bus down,
+        so the keypad returns as a new device with a blank framebuffer and no
+        memory of the diversion reports that make the P buttons reach us —
+        reopening is what re-sends those and rewrites the keys.
+        """
+        self._close_devices()
+        self.renderer.invalidate()
+        self._connect_devices()
 
     def _lose_keypad(self) -> None:
         log.info("keypad disconnected")

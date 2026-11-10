@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -387,6 +388,106 @@ class PressCostTests(unittest.TestCase):
         x, y = protocol.key_origin(2)
         self.assertEqual(int.from_bytes(written[9:11], "big"), x)
         self.assertEqual(int.from_bytes(written[11:13], "big"), y)
+
+
+class ResumeTests(unittest.TestCase):
+    """A resume must be noticed from the clocks, because the device is silent.
+
+    Sleeping powers the USB bus down: the keypad returns as a new device with a
+    blank framebuffer and a dead file descriptor, and a disconnected hidraw does
+    not necessarily become readable, so reading the device can never tell us.
+    The user's report was that the keys stayed dark after hibernating until one
+    was pressed.
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.mkdtemp(prefix="mxconsole-resume-")
+        self.daemon = _ClockControlledDaemon(
+            DaemonConfig(
+                builtin_profiles=os.path.join(ROOT, "profiles"),
+                user_profiles=os.path.join(self.tmp, "user"),
+                runtime_dir=self.tmp,
+                dry_run=True,
+            )
+        )
+        self.daemon.load_profiles()
+        # Serve the device from a pipe, so a reconnect has something to open
+        # and the repaint has somewhere to write.
+        self.r, self.w = os.pipe()
+        self.daemon.keypad_fd = self.w
+        # Keep the periodic reconnect out of the way, so a reconnect in a test
+        # can only have come from the resume path.
+        self.daemon._last_reconnect = time.monotonic()
+        self.repainted = []
+        self.daemon._connect_devices = lambda: self.repainted.append("reconnect")
+
+    def test_clocks_moving_together_is_not_a_resume(self):
+        self.daemon.advance(boot=1.0, mono=1.0)
+        self.assertEqual(self.daemon._suspend_gap(), 0.0)
+
+    def test_gap_appears_only_when_the_monotonic_clock_stalls(self):
+        # 300 seconds pass for BOOTTIME while MONOTONIC sees one: 299 asleep.
+        self.daemon.advance(boot=300.0, mono=1.0)
+        self.assertAlmostEqual(self.daemon._suspend_gap(), 299.0, places=3)
+
+    def test_a_tick_with_no_sleep_does_not_reconnect(self):
+        self.daemon.advance(boot=0.5, mono=0.5)
+        self.daemon._tick()
+        self.assertEqual(self.repainted, [])
+
+    def test_a_tick_after_a_resume_reconnects_and_repaints(self):
+        self.daemon.advance(boot=3600.0, mono=2.0)  # an hour asleep
+        self.daemon._tick()
+        self.assertEqual(self.repainted, ["reconnect"])
+
+    def test_a_short_sleep_still_counts(self):
+        # Ten seconds is a real suspend, not clock noise: the threshold is
+        # about read precision, not about sleeping "long enough".
+        self.daemon.advance(boot=10.0, mono=0.1)
+        self.daemon._tick()
+        self.assertEqual(self.repainted, ["reconnect"])
+
+    def test_the_gap_is_consumed_so_one_resume_reconnects_once(self):
+        self.daemon.advance(boot=600.0, mono=1.0)
+        self.daemon._tick()
+        self.daemon.advance(boot=1.0, mono=1.0)
+        self.daemon._tick()
+        self.assertEqual(self.repainted, ["reconnect"])
+
+    def test_resume_closes_both_devices_before_reconnecting(self):
+        dial_r, dial_w = os.pipe()
+        self.daemon.dialpad_fd = dial_w
+        self.daemon._resumed(120.0)
+        # Both halves dropped: the reopened device re-sends the diversion
+        # reports and rewrites the framebuffer the sleep cleared.
+        self.assertIsNone(self.daemon.keypad_fd)
+        self.assertIsNone(self.daemon.dialpad_fd)
+        os.close(dial_r)
+        os.close(self.r)
+
+    def test_a_wall_clock_step_is_not_a_resume(self):
+        """NTP steps the wall clock; these two clocks are immune to it."""
+        self.daemon.advance(boot=1.0, mono=1.0)
+        self.assertEqual(self.daemon._suspend_gap(), 0.0)
+
+
+class _ClockControlledDaemon(Daemon):
+    """A daemon whose two clocks the test drives by hand."""
+
+    def __init__(self, config: DaemonConfig) -> None:
+        self.boot_clock = 1000.0
+        self.mono_clock = 1000.0
+        super().__init__(config)
+
+    def _boot_seconds(self) -> float:
+        return self.boot_clock
+
+    def _mono_seconds(self) -> float:
+        return self.mono_clock
+
+    def advance(self, *, boot: float, mono: float) -> None:
+        self.boot_clock += boot
+        self.mono_clock += mono
 
 
 if __name__ == "__main__":
