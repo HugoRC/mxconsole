@@ -32,13 +32,20 @@ shell's own plugin contract.
 ## Install
 
 ```bash
-./install.sh
+./install.sh                      # daemon, CLI, user service, shell plugin
+sudo ./enable-device-access.sh    # the one step that needs root
+systemctl --user restart mxconsole
 omarchy plugin enable hugo.mxconsole --section right
 ```
 
-`install.sh` installs the daemon under `~/.local`, the user unit, the plugin
-under `~/.config/omarchy/plugins/`, and — the one privileged step — a udev rule
-through `pkexec` so your user can open the keypad's `hidraw` node without root.
+`install.sh` installed the daemon under `~/.local`, the systemd user unit, and
+the plugin under `~/.config/omarchy/plugins/`. Pass `--no-udev` to skip the
+privileged step.
+
+`enable-device-access.sh` writes the udev rule that lets your logged-in user
+open the keypad's `hidraw` node — needed because reads carry the button
+reports and writes upload the LCD images. It uses `uaccess`, so access follows
+the seat and is revoked on logout rather than being world-writable.
 
 Requirements: `python3`, `imagemagick`, `wtype`.
 
@@ -144,10 +151,19 @@ tests/                 suite, including the C++ parity check
 ./tests/run
 ```
 
-37 tests. The interesting one is `test_reference.py`: it compiles
-`tests/reference/mxcxx-reference.cpp` — a transcription of the upstream packet
-generator — and asserts that this project produces an identical packet stream
-for every key, header bytes and payload hash included.
+52 tests across four layers:
+
+| File | What it pins down |
+|---|---|
+| `test_mxconsole.py` | report decoding, chord parsing, profile matching, geometry |
+| `test_reference.py` | packet bytes **identical** to the upstream C++ driver, every key |
+| `test_endtoend.py` | a raw HID report runs the binding the active profile assigns |
+| `test_integration.py` | the daemon follows a Hyprland focus event and republishes |
+
+`test_reference.py` compiles `tests/reference/mxcxx-reference.cpp` — a
+transcription of logilinux's `generateImagePackets()` — and compares packet
+count, headers and payload hash. That is what makes the Python port safe to
+maintain: it fails the moment the two disagree.
 
 ## Troubleshooting
 
