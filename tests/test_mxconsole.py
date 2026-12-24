@@ -229,6 +229,16 @@ class MatchingTests(unittest.TestCase):
         ]
         self.assertEqual(match_profile(profiles, "gimp", "Export").id, "bytitle")
 
+    def test_title_matches_substring(self):
+        profiles = [
+            _profile("catchall"),
+            _profile("photopea", match_title=("Photopea",)),
+        ]
+        self.assertEqual(
+            match_profile(profiles, "chromium", "DSC0123.RAW - Photopea — Chromium").id,
+            "photopea",
+        )
+
     def test_catchall_when_nothing_matches(self):
         profiles = [_profile("raw", ("rapidraw",)), _profile("catchall")]
         self.assertEqual(match_profile(profiles, "firefox").id, "catchall")
@@ -243,22 +253,27 @@ class ProfileLoadingTests(unittest.TestCase):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         profiles = load_profiles([os.path.join(here, "profiles")])
         ids = {p.id for p in profiles}
-        for expected in ("default", "rapidraw", "digikam", "gimp", "rawtherapee"):
+        for expected in (
+            "default", "rapidraw", "digikam", "darktable", "gimp", "rawtherapee",
+            "kdenlive", "omaview", "firefox", "obsidian", "youtube", "webapp-design",
+            "x-social", "gemini-ai", "wordpress-web", "google-photos", "github-web",
+            "gmail-web", "music-web",
+        ):
             self.assertIn(expected, ids)
         for profile in profiles:
-            # Every shipped profile must fill all nine keys; the catch-all is
-            # the one that has to work everywhere, so it is not exempt.
             self.assertEqual(
                 len(profile.keys), 9, f"{profile.id} does not bind all nine keys"
             )
+            for idx, page in enumerate(profile.effective_pages()):
+                self.assertEqual(
+                    len(page.keys), 9, f"{profile.id} page {idx + 1} does not bind all nine keys"
+                )
+            self.assertGreaterEqual(
+                len(profile.effective_dial_modes()), 1, f"{profile.id} has no dial modes"
+            )
 
     def test_packaged_commands_exist_on_this_machine(self):
-        """Every `command` a shipped profile runs must be installed here.
-
-        A profile that launches a binary which is not present fails silently
-        at the moment the user presses the key, which is the worst time to
-        find out. Only the first element is checked: it is the program.
-        """
+        """Every `command` a shipped profile runs must be installed here."""
         import shutil
 
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -267,15 +282,11 @@ class ProfileLoadingTests(unittest.TestCase):
         missing = []
         checked = 0
         for profile in profiles:
-            bindings = list(profile.keys.values())
-            bindings += list(profile.dial.values())
-            bindings += list(profile.page.values())
-            for binding in bindings:
+            for binding in profile.all_bindings():
                 if not binding.command:
                     continue
                 checked += 1
                 program = binding.command[0]
-                # Absolute paths are checked as-is; bare names go through PATH.
                 if os.path.isabs(program):
                     if not os.path.exists(program):
                         missing.append(f"{profile.id}: {program}")
@@ -284,6 +295,64 @@ class ProfileLoadingTests(unittest.TestCase):
 
         self.assertGreater(checked, 0, "no command bindings found to check")
         self.assertEqual(missing, [], f"profiles reference missing programs: {missing}")
+
+    def test_pages_and_dial_modes_round_trip(self):
+        from mxconsole.profiles import save_profile, with_updated_key, with_updated_step
+
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {
+                "id": "photo",
+                "name": "Photo App",
+                "match": {"class": ["photoapp"]},
+                "pages": [
+                    {"name": "Cull", "keys": {"1": {"label": "Pick", "shortcut": "p", "icon": "pick", "color": "green"}}},
+                    {"name": "Edit", "keys": {"1": {"label": "Crop", "shortcut": "c", "icon": "crop", "color": "yellow"}}},
+                ],
+                "dial_modes": [
+                    {"id": "zoom", "name": "Zoom", "step": 10, "cw": {"shortcut": "plus"}, "ccw": {"shortcut": "minus"}},
+                    {"id": "brush", "name": "Brush", "step": 6, "cw": {"shortcut": "bracketright"}, "ccw": {"shortcut": "bracketleft"}},
+                ],
+            }
+            with open(os.path.join(directory, "photo.json"), "w") as handle:
+                json.dump(payload, handle)
+            prof = load_profiles([directory])[0]
+            self.assertEqual(prof.page_count, 2)
+            self.assertEqual(prof.binding_for_key(0, 0).label, "Pick")
+            self.assertEqual(prof.binding_for_key(0, 1).label, "Crop")
+            self.assertEqual(prof.binding_for_page_button(1).action, "page:prev")
+            self.assertEqual(prof.binding_for_page_button(2).action, "page:next")
+            self.assertEqual(len(prof.effective_dial_modes()), 2)
+
+            edited = with_updated_key(prof, 1, 2, Binding(label="Export", shortcut="ctrl+e", icon="export", color="blue"))
+            edited = with_updated_step(edited, "dial", 5, dial_mode_index=1)
+            save_profile(edited, directory)
+            reloaded = load_profiles([directory])[0]
+            self.assertEqual(reloaded.binding_for_key(2, 1).label, "Export")
+            self.assertEqual(reloaded.binding_for_key(2, 1).color, "blue")
+            self.assertEqual(reloaded.dial_mode_at(1).step, 5)
+
+    def test_all_render_icons_exist_in_font(self):
+        import shutil
+        import subprocess
+        from mxconsole.render import ICONS
+
+        if not shutil.which("fc-match") or not shutil.which("fc-query"):
+            self.skipTest("fontconfig tools not installed")
+        ttf = subprocess.check_output(
+            ["fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font:style=Regular"]
+        ).decode().strip()
+        if not ttf or not os.path.exists(ttf):
+            self.skipTest("JetBrainsMono Nerd Font not installed")
+        charset = subprocess.check_output(["fc-query", "-f", "%{charset}", ttf]).decode().strip()
+        supported = set()
+        for tok in charset.split():
+            if "-" in tok:
+                a, b = tok.split("-")
+                supported.update(range(int(a, 16), int(b, 16) + 1))
+            else:
+                supported.add(int(tok, 16))
+        missing = [name for name, glyph in ICONS.items() if ord(glyph) not in supported]
+        self.assertEqual(missing, [], f"missing glyphs in JetBrainsMono NF: {missing}")
 
     def test_user_profile_overrides_builtin(self):
         with tempfile.TemporaryDirectory() as builtin, tempfile.TemporaryDirectory() as user:
@@ -456,6 +525,18 @@ class KernelHeaderTests(unittest.TestCase):
             sorted(device.DIALPAD_BUTTON_NAMES), [275, 276, 277, 278]
         )
 
+    def test_virtual_keyboard_keycodes_match_the_kernel(self):
+        """Pin VirtualKeyboard evdev codes against linux/input-event-codes.h."""
+        checks = {
+            "Escape": "KEY_ESC", "Return": "KEY_ENTER", "space": "KEY_SPACE",
+            "Left": "KEY_LEFT", "Right": "KEY_RIGHT", "Up": "KEY_UP", "Down": "KEY_DOWN",
+            "plus": "KEY_KPPLUS", "minus": "KEY_KPMINUS",
+            "w": "KEY_W", "a": "KEY_A", "d": "KEY_D", "p": "KEY_P", "z": "KEY_Z",
+        }
+        for key, kname in checks.items():
+            with self.subTest(key=key):
+                self.assertEqual(device._BASE_KEYCODES[key], self.defines[kname])
+
 
 class DeviceDiscoveryTests(unittest.TestCase):
     @staticmethod
@@ -521,6 +602,325 @@ class ActionRunnerTests(unittest.TestCase):
     def test_empty_binding_is_a_noop(self):
         runner = ActionRunner(dry_run=True)
         self.assertFalse(runner.run(Binding()))
+
+    def test_virtual_keyboard_maps_real_evdev_keycodes_for_es_layout(self):
+        vk = device.VirtualKeyboard(dry_run=True, layout="es")
+        # Must use real evdev keycodes (never keycode 1 = KEY_ESC like wtype)
+        self.assertEqual(vk.resolve_chord([], "p"), ([], 25))       # KEY_P
+        self.assertEqual(vk.resolve_chord([], "w"), ([], 17))       # KEY_W
+        self.assertEqual(vk.resolve_chord([], "Right"), ([], 106))  # KEY_RIGHT
+        self.assertEqual(vk.resolve_chord(["ctrl"], "z"), ([29], 44))  # LEFTCTRL+Z
+        # Spanish layout brackets use AltGr (100) + 26/27
+        self.assertEqual(vk.resolve_chord([], "bracketleft"), ([100], 26))
+        self.assertEqual(vk.resolve_chord([], "bracketright"), ([100], 27))
+
+
+class LogiParityProtocolAndProfileTests(unittest.TestCase):
+    """Tests for v3.0 Logi Options+ parity features: HID++ brightness, macros,
+    folders, ring, long_press, custom PNG/SVG icons, and shortcut resolution."""
+
+    def test_hidpp_brightness_reports_and_parsers(self):
+        req = protocol.hidpp_get_feature_report(protocol.BRIGHTNESS_FEATURE_ID)
+        self.assertEqual(len(req), 20)
+        self.assertEqual(req[:4], bytes((0x11, 0xFF, 0x00, 0x0A)))
+        self.assertEqual(req[4:6], bytes((0x80, 0x40)))
+
+        # Response carrying feature index 0x0f at byte 4
+        resp = bytes((0x11, 0xFF, 0x00, 0x0A, 0x0F)) + bytes(15)
+        self.assertEqual(protocol.hidpp_parse_feature_index(resp), 0x0F)
+        self.assertIsNone(protocol.hidpp_parse_feature_index(bytes(20)))
+
+        get_req = protocol.hidpp_get_brightness_report(0x0F)
+        self.assertEqual(get_req[:4], bytes((0x11, 0xFF, 0x0F, 0x1A)))
+        get_resp = bytes((0x11, 0xFF, 0x0F, 0x1A, 0x00, 0x46)) + bytes(14)
+        self.assertEqual(protocol.hidpp_parse_brightness(get_resp, 0x0F), 70)
+
+        set_req = protocol.hidpp_set_brightness_report(0x0F, 85)
+        self.assertEqual(set_req[:6], bytes((0x11, 0xFF, 0x0F, 0x2A, 0x00, 85)))
+        # Clamps out-of-range inputs cleanly
+        self.assertEqual(protocol.hidpp_set_brightness_report(0x0F, 150)[5], 100)
+        self.assertEqual(protocol.hidpp_set_brightness_report(0x0F, -10)[5], 0)
+
+    def test_macro_folders_ring_and_long_press_round_trip(self):
+        from mxconsole.profiles import (
+            save_profile,
+            with_updated_accel,
+            with_updated_button,
+            with_updated_wheel,
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {
+                "id": "studio",
+                "name": "Studio",
+                "match": {"class": ["studio"]},
+                "keys": {
+                    "1": {
+                        "label": "Combo",
+                        "icon": "macro",
+                        "color": "green",
+                        "macro": [
+                            {"shortcut": "ctrl+s"},
+                            {"sleep_ms": 50},
+                            {"action": "folder:open:sub"},
+                        ],
+                    },
+                    "2": {
+                        "label": "Mute",
+                        "state": "mute",
+                        "active_label": "Muted",
+                        "active_color": "red",
+                        "shortcut": "m",
+                        "long_press": {"label": "Ring", "action": "ring:toggle"},
+                    },
+                },
+                "folders": {
+                    "sub": {
+                        "name": "Subfolder",
+                        "keys": {
+                            "1": {"label": "Back", "icon": "back", "action": "folder:back"}
+                        },
+                    }
+                },
+                "ring": [
+                    {"label": "Save", "icon": "save", "shortcut": "ctrl+s"},
+                    {"label": "Undo", "icon": "undo", "shortcut": "ctrl+z"},
+                ],
+                "dial_modes": [
+                    {
+                        "id": "scroll",
+                        "name": "Scroll",
+                        "step": 2,
+                        "accel": True,
+                        "cw": {"action": "scroll:page_down"},
+                        "ccw": {"action": "scroll:page_up"},
+                    }
+                ],
+            }
+            with open(os.path.join(directory, "studio.json"), "w") as handle:
+                json.dump(payload, handle)
+            prof = load_profiles([directory])[0]
+            self.assertEqual(len(prof.binding_for_key(0).macro), 3)
+            self.assertEqual(prof.binding_for_key(1).state, "mute")
+            self.assertEqual(prof.binding_for_key(1).long_press.action, "ring:toggle")
+            self.assertIn("sub", prof.folders)
+            self.assertEqual(len(prof.ring), 2)
+            self.assertTrue(prof.dial_mode_at(0).accel)
+            # P1 inside a folder exits the folder
+            self.assertEqual(prof.binding_for_page_button(1, folder_id="sub").action, "folder:back")
+
+            updated = with_updated_accel(prof, False, dial_mode_index=0)
+            updated = with_updated_button(updated, "top_left", Binding(label="Ring", action="ring:toggle"))
+            updated = with_updated_wheel(updated, "cw", Binding(label="Up", shortcut="plus"))
+            save_profile(updated, directory)
+            reloaded = load_profiles([directory])[0]
+            self.assertFalse(reloaded.dial_mode_at(0).accel)
+            self.assertEqual(reloaded.binding_for_button("top_left").action, "ring:toggle")
+            self.assertEqual(reloaded.wheel["cw"].shortcut, "plus")
+
+    def test_custom_svg_icon_and_live_state_render_valid_jpeg(self):
+        import shutil
+        from mxconsole.render import Renderer, Theme
+
+        if not (shutil.which("magick") or shutil.which("convert")):
+            self.skipTest("ImageMagick not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            svg_path = os.path.join(directory, "sample.svg")
+            with open(svg_path, "w", encoding="utf-8") as handle:
+                handle.write(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+                    '<circle cx="32" cy="32" r="24" fill="#88c0d0"/></svg>'
+                )
+            prof = Profile(
+                id="imgtest",
+                name="ImgTest",
+                keys={
+                    0: Binding(label="SVG", image=svg_path, color="cyan", shortcut="a"),
+                    1: Binding(
+                        label="Mute",
+                        icon="mute",
+                        state="mute",
+                        active_label="Silenciado",
+                        active_color="red",
+                        shortcut="m",
+                    ),
+                },
+            )
+            renderer = Renderer(Theme())
+            tile_svg = renderer.tile_for(prof, 0, pressed=False)
+            self.assertIsNotNone(tile_svg)
+            self.assertTrue(tile_svg.startswith(b"\xff\xd8"))
+            self.assertTrue(tile_svg.endswith(b"\xff\xd9"))
+
+            tile_off = renderer.tile_for(prof, 1, pressed=False, active=False)
+            tile_on = renderer.tile_for(prof, 1, pressed=False, active=True)
+            self.assertIsNotNone(tile_off)
+            self.assertIsNotNone(tile_on)
+            self.assertNotEqual(tile_off, tile_on)
+
+    def test_all_bundled_shortcuts_resolve_on_es_and_us_virtual_keyboard(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        profiles = load_profiles([os.path.join(here, "profiles")])
+        for layout in ("es", "us"):
+            vk = device.VirtualKeyboard(dry_run=True, layout=layout)
+            unresolved = []
+            for p in profiles:
+                for b in p.all_bindings():
+                    if b.shortcut:
+                        mods, key = parse_chord(b.shortcut)
+                        if vk.resolve_chord(mods, key) is None:
+                            unresolved.append(f"{p.id}({layout}): {b.shortcut}")
+            self.assertEqual(unresolved, [], f"unresolved shortcuts: {unresolved}")
+
+    def test_class_and_title_specificity_for_browser_tab_subprofiles(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        profiles = load_profiles([os.path.join(here, "profiles")])
+        self.assertEqual(match_profile(profiles, "firefox", "Inicio — Mozilla Firefox").id, "firefox")
+        self.assertEqual(match_profile(profiles, "firefox", "Curso RAW — YouTube — Mozilla Firefox").id, "youtube")
+        self.assertEqual(match_profile(profiles, "firefox", "UI Kit — Figma — Mozilla Firefox").id, "webapp-design")
+        self.assertEqual(match_profile(profiles, "firefox", "Inicio / X — Mozilla Firefox").id, "x-social")
+        self.assertEqual(match_profile(profiles, "chromium", "Hugo en X: \"Hola\" / X - Chromium").id, "x-social")
+        # Plain "X" / "Linux" / "Xorg" titles must never false-match x-social!
+        self.assertEqual(match_profile(profiles, "firefox", "Linux / Xorg guide — Mozilla Firefox").id, "firefox")
+        self.assertEqual(match_profile(profiles, "firefox", "Google Gemini — Mozilla Firefox").id, "gemini-ai")
+        self.assertEqual(match_profile(profiles, "firefox", "Claude — Mozilla Firefox").id, "gemini-ai")
+        self.assertEqual(
+            match_profile(profiles, "firefox", "Editar entrada ‹ GuiaDeh — WordPress — Mozilla Firefox").id,
+            "wordpress-web",
+        )
+        self.assertEqual(match_profile(profiles, "firefox", "Google Fotos — Mozilla Firefox").id, "google-photos")
+        self.assertEqual(match_profile(profiles, "firefox", "hugo/mxconsole · GitHub — Mozilla Firefox").id, "github-web")
+        self.assertEqual(
+            match_profile(profiles, "firefox", "Recibidos (4) - hugo@gmail.com - Gmail — Mozilla Firefox").id,
+            "gmail-web",
+        )
+        self.assertEqual(match_profile(profiles, "firefox", "YouTube Music — Mozilla Firefox").id, "music-web")
+        # Non-browser app whose window title mentions a web service must stay on its own app profile!
+        self.assertEqual(match_profile(profiles, "obsidian", "YouTube ideas — Obsidian").id, "obsidian")
+        self.assertEqual(match_profile(profiles, "obsidian", "Google Gemini prompts — Obsidian").id, "obsidian")
+
+    def test_live_widgets_and_desktop_app_icons_render_valid_jpegs(self):
+        import shutil
+        from mxconsole.render import Renderer, Theme, WidgetData, resolve_app_icon
+
+        if not (shutil.which("magick") or shutil.which("convert")):
+            self.skipTest("ImageMagick not installed")
+        # Installed app icon lookup (firefox/kdenlive/RapidRAW)
+        app_icon = resolve_app_icon("kdenlive") or resolve_app_icon("firefox") or resolve_app_icon("RapidRAW")
+        self.assertTrue(app_icon and os.path.isfile(app_icon), f"no desktop icon resolved: {app_icon!r}")
+
+        prof = Profile(
+            id="wtest",
+            name="WTest",
+            keys={
+                0: Binding(label="Kdenlive", image="app:kdenlive", command=["kdenlive"]),
+                1: Binding(label="Vol", widget="volume"),
+            },
+        )
+        renderer = Renderer(Theme())
+        t_app = renderer.tile_for(prof, 0, pressed=False)
+        self.assertTrue(t_app.startswith(b"\xff\xd8") and t_app.endswith(b"\xff\xd9"))
+
+        for sample in (
+            WidgetData(title="Vol 68%", icon="volume", color="green", progress=0.68),
+            WidgetData(title="23:45", subtitle="23 Dic", color="blue"),
+            WidgetData(title="CPU 22%", subtitle="RAM 48%", icon="cpu", color="cyan", progress=0.22),
+            WidgetData(title="Mosaico", icon="layout", color="cyan", cycle_index=1, cycle_count=3),
+        ):
+            jpeg = renderer.tile_for(prof, 1, pressed=False, widget_data=sample)
+            self.assertTrue(jpeg.startswith(b"\xff\xd8") and jpeg.endswith(b"\xff\xd9"))
+
+    def test_profile_pack_export_import_and_path_traversal_guard(self):
+        import io
+        import tarfile
+        from mxconsole.profiles import export_profile_pack, import_profile_pack, save_profile
+
+        with tempfile.TemporaryDirectory() as src_dir, tempfile.TemporaryDirectory() as dst_dir:
+            u1 = os.path.join(src_dir, "profiles")
+            i1 = os.path.join(src_dir, "icons")
+            os.makedirs(i1, exist_ok=True)
+            icon_file = os.path.join(i1, "badge.svg")
+            with open(icon_file, "w", encoding="utf-8") as h:
+                h.write('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>')
+            prof = Profile(
+                id="mypack",
+                name="My Pack",
+                match_class=("mypack",),
+                keys={0: Binding(label="Badge", image="badge.svg", shortcut="ctrl+b")},
+                builtin=False,
+            )
+            save_profile(prof, u1)
+            pack_path = os.path.join(src_dir, "backup.tar.gz")
+            exp = export_profile_pack(pack_path, user_dir=u1, icons_dir=i1)
+            self.assertEqual(exp["profiles"], ["mypack"])
+            self.assertIn("badge.svg", exp["icons"])
+
+            u2 = os.path.join(dst_dir, "profiles")
+            i2 = os.path.join(dst_dir, "icons")
+            imp = import_profile_pack(pack_path, user_dir=u2, icons_dir=i2)
+            self.assertEqual(imp["profiles"], ["mypack"])
+            self.assertTrue(os.path.isfile(os.path.join(i2, "badge.svg")))
+            reloaded = load_profiles([u2])[0]
+            self.assertEqual(reloaded.binding_for_key(0).image, "badge.svg")
+
+            # Malicious path traversal archive must be rejected
+            evil_tar = os.path.join(src_dir, "evil.tar.gz")
+            with tarfile.open(evil_tar, "w:gz") as tar:
+                raw = b'{"id":"evil","keys":{}}'
+                ti = tarfile.TarInfo("../evil.json")
+                ti.size = len(raw)
+                tar.addfile(ti, io.BytesIO(raw))
+            with self.assertRaises(ProfileError):
+                import_profile_pack(evil_tar, user_dir=u2, icons_dir=i2)
+
+    def test_bilingual_i18n_and_set_language_ipc(self):
+        from mxconsole import i18n
+        from mxconsole.daemon import Daemon, DaemonConfig
+
+        with tempfile.TemporaryDirectory() as directory:
+            lang_file = os.path.join(directory, "language")
+            with open(lang_file, "w", encoding="utf-8") as h:
+                h.write("en\n")
+            with mock.patch.dict(os.environ, {"OMARCHY_LANGUAGE_FILE": lang_file}, clear=False):
+                self.assertEqual(i18n.detect_language("auto"), "en")
+                self.assertEqual(i18n.detect_language("es"), "es")
+            with open(lang_file, "w", encoding="utf-8") as h:
+                h.write("es-MX\n")
+            with mock.patch.dict(os.environ, {"OMARCHY_LANGUAGE_FILE": lang_file}, clear=False):
+                self.assertEqual(i18n.detect_language("auto"), "es")
+                self.assertEqual(i18n.detect_language("en"), "en")
+
+            self.assertEqual(i18n.translate_label("Escritorio", "en"), "Desktop")
+            self.assertEqual(i18n.translate_label("Ver Tuit", "en"), "Open Post")
+            self.assertEqual(i18n.translate_label("Ajustar", "en"), "Zoom Fit")
+            self.assertEqual(i18n.translate_label("Escritorio", "es"), "Escritorio")
+
+            here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            cfg = DaemonConfig(
+                builtin_profiles=os.path.join(here, "profiles"),
+                user_profiles=os.path.join(directory, "user"),
+                runtime_dir=os.path.join(directory, "run"),
+                dry_run=True,
+            )
+            d = Daemon(cfg)
+            d.load_profiles()
+            d._reselect()
+
+            res_en = d._dispatch({"command": "set-language", "language": "en"})
+            self.assertTrue(res_en["ok"])
+            self.assertEqual(res_en["language"], "en")
+            st_en = d.status()
+            self.assertEqual(st_en["profileName"], "Desktop")
+            self.assertEqual(st_en["pageName"], "Media & Apps")
+            self.assertEqual(st_en["keys"][0]["label"], "Previous")
+            self.assertEqual(st_en["actionCatalog"][0]["category"], "Media & Audio")
+
+            res_es = d._dispatch({"command": "set-language", "language": "es"})
+            self.assertTrue(res_es["ok"])
+            self.assertEqual(res_es["language"], "es")
+            st_es = d.status()
+            self.assertEqual(st_es["profileName"], "Escritorio")
+            self.assertEqual(st_es["keys"][0]["label"], "Anterior")
 
 
 if __name__ == "__main__":

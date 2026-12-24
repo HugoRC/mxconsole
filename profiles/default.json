@@ -1,66 +1,515 @@
 {
   "id": "default",
-  "name": "Desktop & Media",
+  "name": "Escritorio",
   "match": {},
-  "keys": {
-    "1": {
-      "label": "Previous",
-      "command": ["omarchy-shell", "-q", "media", "previous"]
+  "pages": [
+    {
+      "name": "Media y Apps",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": ["omarchy-shell", "-q", "media", "previous"]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": ["omarchy-shell", "-q", "media", "playPause"]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": ["omarchy-shell", "-q", "media", "next"]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": ["omarchy-audio-output-volume", "lower"]
+        },
+        "5": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": ["omarchy-audio-output-volume", "raise"]
+        },
+        "6": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": ["omarchy-audio-output-volume", "mute-toggle"]
+        },
+        "7": {
+          "label": "Terminal",
+          "icon": "terminal",
+          "color": "green",
+          "command": ["omarchy-launch-terminal"]
+        },
+        "8": {
+          "label": "Navegador",
+          "icon": "browser",
+          "image": "app:firefox",
+          "color": "blue",
+          "command": ["omarchy-launch-browser"]
+        },
+        "9": {
+          "label": "Archivos",
+          "icon": "files",
+          "color": "cyan",
+          "command": ["omarchy-launch-files"],
+          "long_press": {
+            "label": "Estudio",
+            "action": "folder:open:estudio"
+          }
+        }
+      }
     },
-    "2": {
-      "label": "Play/Pause",
-      "command": ["omarchy-shell", "-q", "media", "playPause"]
+    {
+      "name": "Ventanas",
+      "keys": {
+        "1": {
+          "label": "Flotante",
+          "icon": "float",
+          "color": "cyan",
+          "command": ["hyprctl", "dispatch", "hl.dsp.window.float({ action = \"toggle\" })"]
+        },
+        "2": {
+          "label": "Pantalla",
+          "icon": "fullscreen",
+          "color": "accent",
+          "command": ["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = \"fullscreen\" })"]
+        },
+        "3": {
+          "label": "Fijar",
+          "icon": "popout",
+          "color": "purple",
+          "command": ["omarchy-hyprland-window-pop"]
+        },
+        "4": {
+          "label": "Dividir",
+          "icon": "split",
+          "command": ["hyprctl", "dispatch", "hl.dsp.layout(\"togglesplit\")"]
+        },
+        "5": {
+          "label": "Diseño",
+          "icon": "layout",
+          "command": ["omarchy-hyprland-workspace-layout-toggle"]
+        },
+        "6": {
+          "label": "Márgenes",
+          "icon": "gaps",
+          "command": ["omarchy-hyprland-window-gaps-toggle"]
+        },
+        "7": {
+          "label": "Scratch",
+          "icon": "scratchpad",
+          "color": "blue",
+          "command": ["hyprctl", "dispatch", "hl.dsp.workspace.toggle_special(\"scratchpad\")"]
+        },
+        "8": {
+          "label": "Minimizar",
+          "icon": "minimize",
+          "command": ["omarchy-hyprland-window-minimize"]
+        },
+        "9": {
+          "label": "Cerrar",
+          "icon": "close",
+          "color": "red",
+          "command": ["hyprctl", "dispatch", "hl.dsp.window.close()"]
+        }
+      }
     },
-    "3": {
-      "label": "Next",
-      "command": ["omarchy-shell", "-q", "media", "next"]
+    {
+      "name": "Sistema",
+      "keys": {
+        "1": {
+          "label": "Captura",
+          "icon": "screenshot",
+          "color": "cyan",
+          "command": ["omarchy-capture-screenshot", "region", "save"],
+          "long_press": {
+            "label": "Cap. Total",
+            "command": ["omarchy-capture-screenshot", "fullscreen", "save"]
+          }
+        },
+        "2": {
+          "label": "Estudio",
+          "icon": "folder",
+          "color": "purple",
+          "action": "folder:open:estudio"
+        },
+        "3": {
+          "label": "Grabar",
+          "icon": "record",
+          "color": "red",
+          "state": "recording",
+          "active_color": "red",
+          "active_label": "Grabando",
+          "command": ["omarchy-capture-screenrecording"]
+        },
+        "4": {
+          "label": "Texto OCR",
+          "icon": "ocr",
+          "color": "blue",
+          "command": ["omarchy-capture-text"]
+        },
+        "5": {
+          "label": "Portapap.",
+          "icon": "clipboard",
+          "color": "purple",
+          "command": ["omarchy-menu-clipboard"]
+        },
+        "6": {
+          "label": "Salida",
+          "icon": "audio_out",
+          "color": "green",
+          "command": ["omarchy-audio-output-switch"]
+        },
+        "7": {
+          "label": "Micrófono",
+          "icon": "mic_mute",
+          "color": "orange",
+          "state": "mic_mute",
+          "active_color": "red",
+          "active_label": "Mic OFF",
+          "command": ["omarchy-audio-input-mute"]
+        },
+        "8": {
+          "label": "Luz Noche",
+          "icon": "nightlight",
+          "color": "yellow",
+          "state": "nightlight",
+          "active_color": "yellow",
+          "active_label": "Noche ON",
+          "command": ["omarchy", "toggle", "nightlight"]
+        },
+        "9": {
+          "label": "Bloquear",
+          "icon": "lock",
+          "color": "red",
+          "command": ["omarchy-system-lock"]
+        }
+      }
     },
-    "4": {
-      "label": "Volume -",
-      "command": ["omarchy-audio-output-volume", "lower"]
-    },
-    "5": {
-      "label": "Volume +",
-      "command": ["omarchy-audio-output-volume", "raise"]
-    },
-    "6": {
-      "label": "Mute",
-      "command": ["omarchy-audio-output-volume", "mute-toggle"]
-    },
-    "7": {
-      "label": "Terminal",
-      "command": ["omarchy-launch-terminal"]
-    },
-    "8": {
-      "label": "Browser",
-      "command": ["omarchy-launch-browser"]
-    },
-    "9": {
-      "label": "Files",
-      "command": ["omarchy-launch-nautilus"]
+    {
+      "name": "Widgets y Voz",
+      "keys": {
+        "1": {
+          "label": "Modo Dial",
+          "icon": "dial",
+          "color": "accent",
+          "widget": "dial_mode"
+        },
+        "2": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "3": {
+          "label": "Brillo LCD",
+          "icon": "brightness",
+          "color": "yellow",
+          "widget": "brightness"
+        },
+        "4": {
+          "label": "Sistema",
+          "icon": "cpu",
+          "color": "cyan",
+          "widget": "system"
+        },
+        "5": {
+          "label": "Pomodoro",
+          "icon": "clock",
+          "color": "orange",
+          "widget": "pomodoro"
+        },
+        "6": {
+          "label": "Reloj",
+          "icon": "clock",
+          "color": "blue",
+          "widget": "clock"
+        },
+        "7": {
+          "label": "Dictar",
+          "icon": "mic",
+          "color": "purple",
+          "widget": "superwhisper"
+        },
+        "8": {
+          "label": "Modo Vista",
+          "icon": "layout",
+          "color": "cyan",
+          "cycle": [
+            {
+              "label": "Mosaico",
+              "icon": "layout",
+              "color": "cyan",
+              "command": ["omarchy-hyprland-workspace-layout-toggle"]
+            },
+            {
+              "label": "Flotante",
+              "icon": "float",
+              "color": "purple",
+              "command": ["hyprctl", "dispatch", "hl.dsp.window.float({ action = \"toggle\" })"]
+            },
+            {
+              "label": "Márgenes",
+              "icon": "gaps",
+              "color": "green",
+              "command": ["omarchy-hyprland-window-gaps-toggle"]
+            }
+          ]
+        },
+        "9": {
+          "label": "Anillo",
+          "icon": "ring",
+          "color": "accent",
+          "action": "ring:toggle"
+        }
+      }
+    }
+  ],
+  "folders": {
+    "estudio": {
+      "name": "Estudio Creativo",
+      "keys": {
+        "1": {
+          "label": "RapidRAW",
+          "icon": "photo",
+          "image": "app:RapidRAW",
+          "color": "accent",
+          "command": ["RapidRAW"]
+        },
+        "2": {
+          "label": "digiKam",
+          "icon": "light_table",
+          "image": "app:digikam",
+          "color": "cyan",
+          "command": ["digikam"]
+        },
+        "3": {
+          "label": "Omaview",
+          "icon": "zoom",
+          "image": "app:omaview",
+          "color": "blue",
+          "command": ["omaview"]
+        },
+        "4": {
+          "label": "Kdenlive",
+          "icon": "video",
+          "image": "app:kdenlive",
+          "color": "purple",
+          "command": ["kdenlive"]
+        },
+        "5": {
+          "label": "Obsidian",
+          "icon": "book",
+          "image": "app:obsidian",
+          "color": "purple",
+          "command": ["obsidian"]
+        },
+        "6": {
+          "label": "Sesión Foto",
+          "icon": "macro",
+          "color": "green",
+          "macro": [
+            { "command": ["RapidRAW"] },
+            { "sleep_ms": 300 },
+            { "action": "folder:back" }
+          ]
+        },
+        "7": {
+          "label": "Brillo -",
+          "icon": "brightness",
+          "color": "yellow",
+          "action": "brightness:down"
+        },
+        "8": {
+          "label": "Brillo +",
+          "icon": "brightness",
+          "color": "yellow",
+          "action": "brightness:up"
+        },
+        "9": {
+          "label": "Volver",
+          "icon": "back",
+          "color": "red",
+          "action": "folder:back"
+        }
+      }
     }
   },
-  "dial": {
-    "cw": { "command": ["omarchy-audio-output-volume", "raise"] },
-    "ccw": { "command": ["omarchy-audio-output-volume", "lower"] },
-    "press": { "command": ["omarchy-audio-output-volume", "mute-toggle"] }
-  },
+  "ring": [
+    {
+      "label": "Capturas",
+      "icon": "screenshot",
+      "color": "cyan",
+      "submenu": [
+        {
+          "label": "Región",
+          "icon": "screenshot",
+          "color": "cyan",
+          "command": ["omarchy-capture-screenshot", "region", "save"]
+        },
+        {
+          "label": "Pantalla",
+          "icon": "monitor",
+          "color": "blue",
+          "command": ["omarchy-capture-screenshot", "fullscreen", "save"]
+        },
+        {
+          "label": "Grabar",
+          "icon": "record",
+          "color": "red",
+          "command": ["omarchy-capture-screenrecording"]
+        },
+        {
+          "label": "Texto OCR",
+          "icon": "ocr",
+          "color": "purple",
+          "command": ["omarchy-capture-text"]
+        },
+        {
+          "label": "Dictar Voz",
+          "icon": "mic",
+          "color": "green",
+          "command": ["superwhisper", "record"]
+        }
+      ]
+    },
+    {
+      "label": "Dictar",
+      "icon": "mic",
+      "color": "purple",
+      "command": ["superwhisper", "record"]
+    },
+    {
+      "label": "Portapap.",
+      "icon": "clipboard",
+      "color": "blue",
+      "command": ["omarchy-menu-clipboard"]
+    },
+    {
+      "label": "Estudio",
+      "icon": "folder",
+      "color": "accent",
+      "action": "ring:folder:estudio"
+    },
+    {
+      "label": "Audio Out",
+      "icon": "audio_out",
+      "color": "green",
+      "command": ["omarchy-audio-output-switch"]
+    },
+    {
+      "label": "Micrófono",
+      "icon": "mic_mute",
+      "color": "orange",
+      "command": ["omarchy-audio-input-mute"]
+    },
+    {
+      "label": "Luz Noche",
+      "icon": "nightlight",
+      "color": "yellow",
+      "command": ["omarchy", "toggle", "nightlight"]
+    },
+    {
+      "label": "Bloquear",
+      "icon": "lock",
+      "color": "red",
+      "command": ["omarchy-system-lock"]
+    }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Inicio", "shortcut": "home" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    },
+    {
+      "id": "workspaces",
+      "name": "Escritorios",
+      "icon": "workspace",
+      "step": 18,
+      "cw": { "label": "Sig. Esc.", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] },
+      "ccw": { "label": "Ant. Esc.", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] },
+      "press": { "label": "Anterior", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"previous_per_monitor\" })"] }
+    },
+    {
+      "id": "windows",
+      "name": "Ventanas",
+      "icon": "window",
+      "step": 16,
+      "cw": { "label": "App Sig.", "action": "window:next" },
+      "ccw": { "label": "App Ant.", "action": "window:prev" },
+      "press": { "label": "Pantalla", "command": ["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = \"fullscreen\" })"] }
+    },
+    {
+      "id": "resize",
+      "name": "Tamaño",
+      "icon": "gaps",
+      "step": 8,
+      "cw": { "label": "Más ancho", "command": ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 80, y = 0, relative = true })"] },
+      "ccw": { "label": "Más estrecho", "command": ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = -80, y = 0, relative = true })"] },
+      "press": { "label": "Restaurar", "command": ["omarchy-hyprland-window-width", "restore"] }
+    }
+  ],
   "wheel": {
-    "cw": { "label": "Next desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] },
-    "ccw": { "label": "Prev desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] }
-  },
-  "p1": {
-    "label": "Screenshot",
-    "command": ["omarchy-capture-screenshot", "region", "save"]
-  },
-  "p2": {
-    "label": "Audio Out",
-    "command": ["omarchy-audio-output-switch"]
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
   },
   "buttons": {
-    "top_left": { "label": "Lock", "command": ["omarchy-system-lock"] },
-    "top_right": { "label": "Menu", "shortcut": "super+space" },
-    "bottom_left": { "label": "Editor", "command": ["omarchy-launch-editor"] },
-    "bottom_right": { "label": "Spotify", "command": ["omarchy-launch-spotify"] }
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Menú",
+      "icon": "menu",
+      "command": ["omarchy-menu", "toggle", "root"],
+      "long_press": { "label": "Captura", "command": ["omarchy-capture-screenshot", "region", "save"] }
+    },
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev",
+      "long_press": { "label": "Ant. Esc.", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] }
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next",
+      "long_press": { "label": "Sig. Esc.", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] }
+    }
   }
 }

@@ -4,32 +4,112 @@
   "match": {
     "class": ["digikam", "org.kde.digikam"]
   },
-  "keys": {
-    "1": { "label": "Undo", "shortcut": "ctrl+z" },
-    "2": { "label": "Redo", "shortcut": "ctrl+shift+z" },
-    "3": { "label": "Previous", "shortcut": "pgup" },
-    "4": { "label": "Next", "shortcut": "pgdn" },
-    "5": { "label": "Zoom In", "shortcut": "ctrl+plus" },
-    "6": { "label": "Zoom Out", "shortcut": "ctrl+minus" },
-    "7": { "label": "Fit", "shortcut": "ctrl+shift+a" },
-    "8": { "label": "Save", "shortcut": "ctrl+s" },
-    "9": { "label": "Fullscreen", "shortcut": "ctrl+shift+f" }
-  },
-  "dial": {
-    "cw": { "shortcut": "ctrl+plus" },
-    "ccw": { "shortcut": "ctrl+minus" },
-    "press": { "shortcut": "ctrl+shift+a" }
-  },
-  "p1": { "label": "Rate 1", "shortcut": "ctrl+1" },
-  "p2": { "label": "Rate 5", "shortcut": "ctrl+5" },
+  "pages": [
+    {
+      "name": "Selección",
+      "keys": {
+        "1": { "label": "1 Estrella", "icon": "star", "color": "yellow", "shortcut": "ctrl+1" },
+        "2": { "label": "2 Estrellas", "icon": "star", "color": "yellow", "shortcut": "ctrl+2" },
+        "3": { "label": "3 Estrellas", "icon": "star", "color": "yellow", "shortcut": "ctrl+3" },
+        "4": { "label": "4 Estrellas", "icon": "star", "color": "orange", "shortcut": "ctrl+4" },
+        "5": { "label": "5 Estrellas", "icon": "star", "color": "orange", "shortcut": "ctrl+5" },
+        "6": { "label": "Sin Estrel.", "icon": "star_off", "shortcut": "ctrl+0" },
+        "7": { "label": "Rechazar", "icon": "reject", "color": "red", "shortcut": "alt+1" },
+        "8": { "label": "Aceptar", "icon": "pick", "color": "green", "shortcut": "alt+3" },
+        "9": { "label": "Mesa Luz", "icon": "light_table", "color": "accent", "shortcut": "shift+l" }
+      }
+    },
+    {
+      "name": "Vista y Edición",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+        "3": { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" },
+        "4": { "label": "Ajustar", "icon": "zoom_fit", "color": "cyan", "shortcut": "ctrl+shift+a" },
+        "5": { "label": "100%", "icon": "zoom_100", "color": "blue", "shortcut": "ctrl+period" },
+        "6": { "label": "Pantalla", "icon": "fullscreen", "color": "accent", "shortcut": "ctrl+shift+f" },
+        "7": { "label": "Girar Izq", "icon": "rotate_left", "shortcut": "ctrl+shift+left" },
+        "8": { "label": "Girar Der", "icon": "rotate_right", "shortcut": "ctrl+shift+right" },
+        "9": { "label": "Modo Dial", "icon": "dial", "color": "purple", "action": "dial:next" }
+      }
+    }
+  ],
+  "ring": [
+    {
+      "label": "Top Pick",
+      "icon": "macro",
+      "color": "green",
+      "macro": [
+        { "shortcut": "ctrl+5" },
+        { "sleep_ms": 40 },
+        { "shortcut": "alt+3" }
+      ]
+    },
+    { "label": "Aceptar", "icon": "pick", "color": "green", "shortcut": "alt+3" },
+    { "label": "Rechazar", "icon": "reject", "color": "red", "shortcut": "alt+1" },
+    { "label": "Mesa Luz", "icon": "light_table", "color": "accent", "shortcut": "shift+l" },
+    { "label": "100%", "icon": "zoom_100", "color": "blue", "shortcut": "ctrl+period" },
+    { "label": "Pantalla", "icon": "fullscreen", "color": "cyan", "shortcut": "ctrl+shift+f" }
+  ],
+  "dial_modes": [
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "Ajustar", "shortcut": "ctrl+shift+a" }
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:fine_down" },
+      "ccw": { "label": "Subir", "action": "scroll:fine_up" },
+      "press": { "label": "Pantalla", "shortcut": "ctrl+shift+f" }
+    },
+    {
+      "id": "navigate",
+      "name": "Fotos",
+      "icon": "next",
+      "step": 14,
+      "accel": true,
+      "cw": { "label": "Sig. Foto", "shortcut": "space" },
+      "ccw": { "label": "Ant. Foto", "shortcut": "backspace" },
+      "press": { "label": "Pantalla", "shortcut": "ctrl+shift+f" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
   "wheel": {
-    "cw": { "shortcut": "space" },
-    "ccw": { "shortcut": "backspace" }
+    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
+    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
   },
   "buttons": {
-    "top_left": { "label": "Light Table", "shortcut": "shift+l" },
-    "top_right": { "label": "Rate 3", "shortcut": "ctrl+3" },
-    "bottom_left": { "label": "100%", "shortcut": "ctrl+period" },
-    "bottom_right": { "label": "Full Screen", "shortcut": "ctrl+shift+f" }
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Aceptar",
+      "icon": "pick",
+      "color": "green",
+      "shortcut": "alt+3",
+      "long_press": { "label": "Rechazar", "shortcut": "alt+1" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
   }
 }

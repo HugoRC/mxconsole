@@ -1,0 +1,111 @@
+{
+  "id": "firefox",
+  "name": "Navegador",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"]
+  },
+  "pages": [
+    {
+      "name": "Navegación",
+      "keys": {
+        "1": { "label": "Atrás", "icon": "back", "shortcut": "alt+left" },
+        "2": { "label": "Adelante", "icon": "forward", "shortcut": "alt+right" },
+        "3": { "label": "Recargar", "icon": "reload", "color": "cyan", "shortcut": "ctrl+r" },
+        "4": { "label": "Nueva Pest.", "icon": "plus", "color": "green", "shortcut": "ctrl+t" },
+        "5": { "label": "Cerrar Pest.", "icon": "close", "color": "red", "shortcut": "ctrl+w" },
+        "6": { "label": "Reabrir", "icon": "undo", "color": "yellow", "shortcut": "ctrl+shift+t" },
+        "7": { "label": "Buscar", "icon": "zoom", "color": "blue", "shortcut": "ctrl+f" },
+        "8": { "label": "Marcador", "icon": "bookmark", "color": "purple", "shortcut": "ctrl+d" },
+        "9": { "label": "Lectura", "icon": "book", "color": "accent", "shortcut": "ctrl+alt+r" }
+      }
+    },
+    {
+      "name": "Pestañas y Zoom",
+      "keys": {
+        "1": { "label": "Pest. Ant.", "icon": "previous", "shortcut": "ctrl+pageup" },
+        "2": { "label": "Pest. Sig.", "icon": "next", "shortcut": "ctrl+pagedown" },
+        "3": { "label": "Modo Dial", "icon": "dial", "color": "accent", "action": "dial:next" },
+        "4": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "ctrl+minus" },
+        "5": { "label": "Zoom 100%", "icon": "zoom_fit", "shortcut": "ctrl+0" },
+        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "ctrl+plus" },
+        "7": { "label": "Silenciar", "icon": "mute", "color": "orange", "shortcut": "ctrl+m" },
+        "8": { "label": "Historial", "icon": "clipboard", "shortcut": "ctrl+h" },
+        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Nueva Pest.", "icon": "plus", "color": "green", "shortcut": "ctrl+t" },
+    { "label": "Reabrir", "icon": "undo", "color": "yellow", "shortcut": "ctrl+shift+t" },
+    { "label": "Buscar", "icon": "zoom", "color": "blue", "shortcut": "ctrl+f" },
+    { "label": "Marcador", "icon": "bookmark", "color": "purple", "shortcut": "ctrl+d" },
+    { "label": "Recargar", "icon": "reload", "color": "cyan", "shortcut": "ctrl+r" },
+    { "label": "Lectura", "icon": "book", "color": "accent", "shortcut": "ctrl+alt+r" }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Inicio", "shortcut": "home" }
+    },
+    {
+      "id": "tabs",
+      "name": "Pestañas",
+      "icon": "window",
+      "step": 14,
+      "cw": { "label": "Pest. Sig.", "shortcut": "ctrl+pagedown" },
+      "ccw": { "label": "Pest. Ant.", "shortcut": "ctrl+pageup" },
+      "press": { "label": "Nueva Pest.", "shortcut": "ctrl+t" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "100%", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Nueva Pest.",
+      "icon": "plus",
+      "color": "green",
+      "shortcut": "ctrl+t",
+      "long_press": { "label": "Reabrir", "shortcut": "ctrl+shift+t" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

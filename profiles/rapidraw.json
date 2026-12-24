@@ -4,32 +4,95 @@
   "match": {
     "class": ["rapidraw", "RapidRAW", "com.rapidraw.rapidraw"]
   },
-  "keys": {
-    "1": { "label": "Undo", "shortcut": "ctrl+z" },
-    "2": { "label": "Redo", "shortcut": "ctrl+y" },
-    "3": { "label": "Before/After", "shortcut": "b" },
-    "4": { "label": "Previous", "shortcut": "left" },
-    "5": { "label": "Next", "shortcut": "right" },
-    "6": { "label": "Crop", "shortcut": "r" },
-    "7": { "label": "Adjust", "shortcut": "d" },
-    "8": { "label": "Export", "shortcut": "e" },
-    "9": { "label": "Fullscreen", "shortcut": "f" }
-  },
-  "dial": {
-    "cw": { "shortcut": "ctrl+equal" },
-    "ccw": { "shortcut": "ctrl+minus" },
-    "press": { "shortcut": "space" }
-  },
-  "p1": { "label": "Presets", "shortcut": "p" },
-  "p2": { "label": "Masks", "shortcut": "m" },
+  "pages": [
+    {
+      "name": "Speed Edit",
+      "keys": {
+        "1": { "label": "Speed Edit", "icon": "adjust", "color": "accent", "shortcut": "w" },
+        "2": { "label": "Slider Ant", "icon": "previous", "color": "cyan", "shortcut": "a" },
+        "3": { "label": "Slider Sig", "icon": "next", "color": "cyan", "shortcut": "d" },
+        "4": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "5": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+y" },
+        "6": { "label": "Antes/Desp", "icon": "before_after", "color": "yellow", "shortcut": "b" },
+        "7": { "label": "Reset / Crop", "icon": "reset", "color": "orange", "shortcut": "r" },
+        "8": { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "e" },
+        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "f" }
+      }
+    },
+    {
+      "name": "Paneles y Vista",
+      "keys": {
+        "1": { "label": "Presets", "icon": "preset", "color": "purple", "shortcut": "p" },
+        "2": { "label": "Máscaras", "icon": "mask", "color": "cyan", "shortcut": "m" },
+        "3": { "label": "Modo Dial", "icon": "dial", "color": "accent", "action": "dial:next" },
+        "4": { "label": "Copiar Aj.", "icon": "copy", "color": "blue", "shortcut": "ctrl+c" },
+        "5": { "label": "Pegar Aj.", "icon": "paste", "color": "blue", "shortcut": "ctrl+v" },
+        "6": { "label": "Histograma", "icon": "histogram", "color": "yellow", "shortcut": "a" },
+        "7": { "label": "Zoom Fit", "icon": "zoom_fit", "shortcut": "ctrl+0" },
+        "8": { "label": "Zoom 100%", "icon": "zoom_100", "shortcut": "ctrl+1" },
+        "9": { "label": "Fuentes", "icon": "sources", "shortcut": "l" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Speed Edit", "icon": "adjust", "color": "accent", "shortcut": "w" },
+    { "label": "Antes/Desp", "icon": "before_after", "color": "yellow", "shortcut": "b" },
+    { "label": "Presets", "icon": "preset", "color": "purple", "shortcut": "p" },
+    { "label": "Máscaras", "icon": "mask", "color": "cyan", "shortcut": "m" },
+    { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "e" },
+    { "label": "Zoom 100%", "icon": "zoom_100", "color": "blue", "shortcut": "ctrl+1" }
+  ],
+  "dial_modes": [
+    {
+      "id": "adjust",
+      "name": "Ajuste",
+      "icon": "adjust",
+      "step": 5,
+      "cw": { "label": "Subir", "shortcut": "right" },
+      "ccw": { "label": "Bajar", "shortcut": "left" },
+      "press": { "label": "Speed Edit", "shortcut": "w" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 8,
+      "accel": true,
+      "cw": { "label": "Zoom +", "shortcut": "up" },
+      "ccw": { "label": "Zoom -", "shortcut": "down" },
+      "press": { "label": "Ciclo Zoom", "shortcut": "space" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
   "wheel": {
-    "cw": { "shortcut": "right" },
-    "ccw": { "shortcut": "left" }
+    "step": 2,
+    "cw": { "label": "Paso +", "shortcut": "right" },
+    "ccw": { "label": "Paso -", "shortcut": "left" }
   },
   "buttons": {
-    "top_left": { "label": "Info", "shortcut": "i" },
-    "top_right": { "label": "Sources", "shortcut": "l" },
-    "bottom_left": { "label": "Straighten", "shortcut": "s" },
-    "bottom_right": { "label": "Analytics", "shortcut": "a" }
+    "top_left": {
+      "label": "Sig. Ajuste",
+      "icon": "next",
+      "color": "cyan",
+      "shortcut": "d",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Speed Edit",
+      "icon": "adjust",
+      "color": "accent",
+      "shortcut": "w",
+      "long_press": { "label": "Modo Dial", "action": "dial:next" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
   }
 }

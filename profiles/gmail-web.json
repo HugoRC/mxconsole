@@ -1,0 +1,90 @@
+{
+  "id": "gmail-web",
+  "name": "Gmail / Correo",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["Gmail", "Recibidos (", "Inbox (", "Proton Mail"]
+  },
+  "pages": [
+    {
+      "name": "Bandeja",
+      "keys": {
+        "1": { "label": "Redactar", "icon": "plus", "color": "accent", "shortcut": "c" },
+        "2": { "label": "Responder", "icon": "back", "color": "cyan", "shortcut": "r" },
+        "3": { "label": "Resp. Todos", "icon": "forward", "color": "blue", "shortcut": "a" },
+        "4": { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
+        "5": { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "delete" },
+        "6": { "label": "Buscar", "icon": "search", "color": "purple", "shortcut": "slash" },
+        "7": { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
+        "8": { "label": "No leído", "icon": "info", "color": "orange", "shortcut": "shift+u" },
+        "9": { "label": "Dictar", "icon": "mic", "color": "purple", "widget": "superwhisper" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Redactar", "icon": "plus", "color": "accent", "shortcut": "c" },
+    { "label": "Responder", "icon": "back", "color": "cyan", "shortcut": "r" },
+    { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
+    { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
+    { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" },
+    { "label": "Dictar", "icon": "mic", "color": "purple", "command": ["superwhisper", "record"] }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Archivar", "shortcut": "e" }
+    },
+    {
+      "id": "threads",
+      "name": "Correos",
+      "icon": "next",
+      "step": 10,
+      "cw": { "label": "Sig. Correo", "shortcut": "j" },
+      "ccw": { "label": "Ant. Correo", "shortcut": "k" },
+      "press": { "label": "Abrir", "shortcut": "enter" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "step": 2,
+    "cw": { "label": "Sig. Correo", "shortcut": "j" },
+    "ccw": { "label": "Ant. Correo", "shortcut": "k" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Archivar",
+      "icon": "pick",
+      "color": "green",
+      "shortcut": "e",
+      "long_press": { "label": "Redactar", "shortcut": "c" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

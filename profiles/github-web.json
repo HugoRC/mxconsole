@@ -1,0 +1,113 @@
+{
+  "id": "github-web",
+  "name": "GitHub / GitLab",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["· GitHub", "— GitHub", "- GitHub", "GitHub —", "GitHub - ", "· GitLab"]
+  },
+  "pages": [
+    {
+      "name": "Código y PRs",
+      "keys": {
+        "1": { "label": "Comandos", "icon": "terminal", "color": "accent", "shortcut": "ctrl+k" },
+        "2": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" },
+        "3": { "label": "Ir Archivo", "icon": "files", "color": "cyan", "shortcut": "t" },
+        "4": {
+          "label": "Código",
+          "icon": "editor",
+          "color": "green",
+          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "c" }]
+        },
+        "5": {
+          "label": "Issues",
+          "icon": "info",
+          "color": "yellow",
+          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "i" }]
+        },
+        "6": {
+          "label": "Pull Req.",
+          "icon": "swap",
+          "color": "purple",
+          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "p" }]
+        },
+        "7": {
+          "label": "Actions",
+          "icon": "cogs",
+          "color": "orange",
+          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "a" }]
+        },
+        "8": { "label": "Blame", "icon": "book", "shortcut": "b" },
+        "9": {
+          "label": "Notific.",
+          "icon": "flag",
+          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "n" }]
+        }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Comandos", "icon": "terminal", "color": "accent", "shortcut": "ctrl+k" },
+    { "label": "Ir Archivo", "icon": "files", "color": "cyan", "shortcut": "t" },
+    { "label": "Código", "icon": "editor", "color": "green", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "c" }] },
+    { "label": "Issues", "icon": "info", "color": "yellow", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "i" }] },
+    { "label": "Pull Req.", "icon": "swap", "color": "purple", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "p" }] },
+    { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Comandos", "shortcut": "ctrl+k" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "100%", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Ir Archivo",
+      "icon": "files",
+      "color": "cyan",
+      "shortcut": "t",
+      "long_press": { "label": "Comandos", "shortcut": "ctrl+k" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

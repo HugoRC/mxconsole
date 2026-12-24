@@ -35,6 +35,12 @@ __all__ = [
     "SCREEN_SIZE",
     "MAX_PACKET_SIZE",
     "INIT_REPORTS",
+    "BRIGHTNESS_FEATURE_ID",
+    "hidpp_get_feature_report",
+    "hidpp_parse_feature_index",
+    "hidpp_get_brightness_report",
+    "hidpp_parse_brightness",
+    "hidpp_set_brightness_report",
     "PButtonEvent",
     "GridButtonEvent",
     "Event",
@@ -85,6 +91,65 @@ INIT_REPORTS = (
 )
 
 _P_BUTTON_CODES = {0xA1: 1, 0xA2: 2}
+
+# HID++ 2.0/4.5 feature ID for LCD backlight brightness control on MX Creative Keypad.
+BRIGHTNESS_FEATURE_ID = 0x8040
+_HIDPP_LONG_LEN = 20
+
+
+def hidpp_get_feature_report(feature_id: int, sw_id: int = 0x0A) -> bytes:
+    """Build a 20-byte HID++ IRoot.getFeature(feature_id) request."""
+    buf = bytearray(_HIDPP_LONG_LEN)
+    buf[0] = 0x11
+    buf[1] = 0xFF
+    buf[2] = 0x00  # IRoot feature index
+    buf[3] = 0x00 | (sw_id & 0x0F)
+    buf[4] = (feature_id >> 8) & 0xFF
+    buf[5] = feature_id & 0xFF
+    return bytes(buf)
+
+
+def hidpp_parse_feature_index(data: bytes, sw_id: int = 0x0A) -> int | None:
+    """Parse an IRoot.getFeature reply and return the feature index (1..255)."""
+    if len(data) < 5 or data[0] not in (0x10, 0x11):
+        return None
+    if data[2] != 0x00 or (data[3] & 0xF0) != 0x00 or (data[3] & 0x0F) != (sw_id & 0x0F):
+        return None
+    idx = data[4]
+    return idx if idx > 0 else None
+
+
+def hidpp_get_brightness_report(feature_index: int, sw_id: int = 0x0A) -> bytes:
+    """Build a HID++ 0x8040 getBrightness (fn 1) request."""
+    buf = bytearray(_HIDPP_LONG_LEN)
+    buf[0] = 0x11
+    buf[1] = 0xFF
+    buf[2] = feature_index & 0xFF
+    buf[3] = 0x10 | (sw_id & 0x0F)
+    return bytes(buf)
+
+
+def hidpp_parse_brightness(data: bytes, feature_index: int, sw_id: int = 0x0A) -> int | None:
+    """Parse a HID++ 0x8040 getBrightness reply into 0..100."""
+    if len(data) < 6 or data[0] not in (0x10, 0x11):
+        return None
+    if data[2] != (feature_index & 0xFF) or (data[3] & 0xF0) != 0x10 or (data[3] & 0x0F) != (sw_id & 0x0F):
+        return None
+    val = (data[4] << 8) | data[5]
+    return max(0, min(100, val))
+
+
+def hidpp_set_brightness_report(feature_index: int, level: int, sw_id: int = 0x0A) -> bytes:
+    """Build a HID++ 0x8040 setBrightness (fn 2) request for ``level`` (0..100)."""
+    clamped = max(0, min(100, int(level)))
+    buf = bytearray(_HIDPP_LONG_LEN)
+    buf[0] = 0x11
+    buf[1] = 0xFF
+    buf[2] = feature_index & 0xFF
+    buf[3] = 0x20 | (sw_id & 0x0F)
+    buf[4] = (clamped >> 8) & 0xFF
+    buf[5] = clamped & 0xFF
+    return bytes(buf)
 
 
 # ---------------------------------------------------------------- events

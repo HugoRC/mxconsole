@@ -1,0 +1,89 @@
+{
+  "id": "music-web",
+  "name": "Música Web",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["YouTube Music", "Spotify –", "Spotify -", "SoundCloud"]
+  },
+  "pages": [
+    {
+      "name": "Reproductor",
+      "keys": {
+        "1": { "label": "Anterior", "icon": "previous", "command": ["omarchy-shell", "-q", "media", "previous"] },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "green",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": ["omarchy-shell", "-q", "media", "playPause"]
+        },
+        "3": { "label": "Siguiente", "icon": "next", "command": ["omarchy-shell", "-q", "media", "next"] },
+        "4": { "label": "Volumen", "icon": "volume", "color": "cyan", "widget": "volume" },
+        "5": { "label": "Salida", "icon": "audio_out", "color": "blue", "command": ["omarchy-audio-output-switch"] },
+        "6": { "label": "Buscar", "icon": "search", "color": "purple", "shortcut": "slash" },
+        "7": { "label": "Aleatorio", "icon": "swap", "color": "yellow", "shortcut": "s" },
+        "8": { "label": "Repetir", "icon": "redo", "color": "orange", "shortcut": "r" },
+        "9": { "label": "Cola", "icon": "menu", "color": "accent", "shortcut": "q" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Play/Pausa", "icon": "play_pause", "color": "green", "command": ["omarchy-shell", "-q", "media", "playPause"] },
+    { "label": "Anterior", "icon": "previous", "command": ["omarchy-shell", "-q", "media", "previous"] },
+    { "label": "Siguiente", "icon": "next", "command": ["omarchy-shell", "-q", "media", "next"] },
+    { "label": "Salida", "icon": "audio_out", "color": "blue", "command": ["omarchy-audio-output-switch"] },
+    { "label": "Buscar", "icon": "search", "color": "purple", "shortcut": "slash" },
+    { "label": "Cola", "icon": "menu", "color": "accent", "shortcut": "q" }
+  ],
+  "dial_modes": [
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Play/Pausa", "command": ["omarchy-shell", "-q", "media", "playPause"] }
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Buscar", "shortcut": "slash" }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Scroll",
+        "step": 2,
+        "accel": true,
+        "cw": { "label": "Bajar", "action": "scroll:page_down" },
+        "ccw": { "label": "Subir", "action": "scroll:page_up" }
+      }
+    },
+    "top_right": {
+      "label": "Play/Pausa",
+      "icon": "play_pause",
+      "color": "green",
+      "command": ["omarchy-shell", "-q", "media", "playPause"],
+      "long_press": { "label": "Siguiente", "command": ["omarchy-shell", "-q", "media", "next"] }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

@@ -1,342 +1,284 @@
-# mxconsole — MX Creative Console for Omarchy
+# MX Creative Console for Omarchy (`hugorc.mxconsole`)
 
-Use the Logitech **MX Creative Console** on Omarchy. Its nine LCD keys and its
-dial follow the application in focus, so RapidRAW, digiKam and GIMP each get
-their own undo, crop and zoom controls — and the keys say what they do,
-because the labels are drawn on the keys themselves.
+> 🇬🇧 English · 🇪🇸 [Documentación en Español](docs/README.es.md)
 
-Two pieces, deliberately separate:
+![MX Creative Console for Omarchy](preview.png)
 
-* **`mxconsole`** — a user daemon that owns the hardware (HID reports, LCD
-  images, dial events) and injects the matching shortcuts.
-* **`hugo.mxconsole`** — a Quattro shell plugin that puts the connection state
-  and a profile switcher in the Omarchy bar.
+Native Linux & [Omarchy](https://omarchy.org) support for the **Logitech MX Creative Console** — both the USB-C **Keypad** (9 LCD keys + P1/P2) and the wireless **Dialpad** (smooth dial, clicky roller, and 4 round buttons).
 
-The plugin never touches the device; it reads the daemon's status file. The
-daemon never draws the bar; it writes a status file. Either half can restart
-without taking the other down.
+Built to match **Logi Options+** on Linux and go beyond it with Omarchy-native features: live theme syncing, live LCD telemetry widgets, nested **Actions Ring 2.0**, **Hold-and-Turn** dial clutch, **19 ready-to-use profiles** (including **9 smart browser-tab profiles**), a full **visual Studio editor** right inside the Omarchy bar, and **automatic English & Spanish localization**.
 
-## Why not the existing drivers?
+Pure Python (standard library only) user daemon + native Quickshell QML bar plugin. No privileged daemon, no Electron bloat, no C++ build toolchain required.
 
-The upstream work at [logilinux](https://github.com/logilinux) is a hackathon
-C++ library with a pybind11 SDK. It is a good specification — this project
-ports its **report protocol and LCD packet framing byte for byte**, and
-`tests/test_reference.py` compiles a transcription of its packet generator and
-fails the build if the two ever disagree.
+---
 
-What it does not do is survive contact with a desktop. It needs `cmake`, a
-privileged daemon, and it predates Omarchy's Quattro shell. This project is
-pure Python (standard library only), installs as a user service, and speaks the
-shell's own plugin contract.
+## Features
 
-## Install
+### Hardware & Input Engine
+* **Full Keypad + Dialpad support**: USB-C Keypad (`046d:c354`, `hidraw` LCD JPEG uploads + button/P1/P2 reports) and wireless Bluetooth LE / Logi Bolt Dialpad (`evdev` with exclusive `EVIOCGRAB` so raw scroll events never double-fire).
+* **Pure-Python `/dev/uinput` VirtualKeyboard & VirtualWheel**:
+  * Emits real Linux evdev keycodes matching your active Hyprland keyboard layout (`es` and `us` auto-detected), fixing WebKitGTK/Tauri apps (such as RapidRAW) where `wtype` mis-maps keycodes.
+  * Emits smooth hi-res scroll wheel events and automatically repositions the pointer away from browser sidebars when scrolling web pages.
+* **HID++ 4.5 LCD Brightness & Auto-Dim**: hardware brightness slider (`0–100%`) with automatic dimming on session lock and instant wake.
+* **Dialpad BLE Battery Readout**: displays live battery percentage in the bar panel and CLI.
+* **Velocity Dial Acceleration (`accel`)**: slow turns give pixel-precise control; fast turns accelerate smoothly through long timelines or pages.
+* **Automatic Suspend/Resume Recovery**: detects sleep via `CLOCK_BOOTTIME` vs `CLOCK_MONOTONIC` and automatically re-initializes the Keypad USB interface and repaints all 9 LCD keys on wake.
 
-```bash
-./install.sh                      # daemon, CLI, user service, shell plugin
-sudo ./enable-device-access.sh    # the one step that needs root
-systemctl --user restart mxconsole
-omarchy plugin enable hugo.mxconsole --section right
-```
+### Logi Options+ Parity & Omarchy Exclusives
+* **Automatic Window & Smart Browser-Tab Switching**: follows Hyprland's `activewindow`, `activewindowv2`, and `windowtitlev2` IPC events so switching apps — or even switching tabs / navigating inside SPAs like X, Gemini, YouTube, or WordPress — updates your console instantaneously.
+* **Actions Ring 2.0 (`ring` + nested sub-menus)**: native Quickshell radial overlay spawned at the cursor, supporting nested sub-rings and controllable with mouse, keyboard, or **one-handed via the Dialpad**.
+* **Hold-and-Turn Dial Clutch (`hold_dial`)**: hold a Dialpad button while turning the dial to temporarily switch to another dial layer (e.g., Zoom) and snap right back to Scroll when released.
+* **Multi-Toggle Keys (`cycle`)**: cycle 2–8 sequential states on a single LCD key with live per-state labels, icons, colors, and progress dots.
+* **Live LCD Telemetry Widgets (`widget`)**: dynamic gauges and readouts drawn directly on `118×118` LCD tiles:
+  * `dial_mode` (active dial mode indicator)
+  * `volume` (live PipeWire volume bar & mute state)
+  * `brightness` (live LCD brightness gauge)
+  * `pomodoro` (interactive 25:00 focus countdown)
+  * `system` (live CPU & RAM monitor from `/proc`, zero subprocesses)
+  * `clock` (live time & localized date)
+  * `superwhisper` (live voice dictation status & trigger)
+* **Omarchy Live Theme & Auto App Icons**:
+  * Automatically reads `~/.local/state/omarchy/current/theme/colors.toml` and repaints the physical LCD whenever you switch Omarchy themes (via a `theme-set.d` hook).
+  * Supports `app:<name>` full-color desktop icon extraction from `/usr/share/icons` and `.desktop` files, plus custom PNG/SVG icons in `~/.config/mxconsole/icons/`.
+* **Smart Actions (`macro`)**, **Long-Press (`long_press`)**, **Multi-Page (`pages`, up to 15 pages)**, and **Nested Folders (`folders`)**.
+* **Visual Studio Editor in the Omarchy Bar (`BarWidget.qml`)**:
+  * Live 3×3 Keypad mirror (click to trigger, right-click to edit), 2-click key swap (`Swap`), `+ Page` / `- Page` / `+ Folder`.
+  * Guided **Action Picker Catalog** and interactive **Keystroke Recorder** (`Record`).
+  * Full inline editing for Keys, Dialpad buttons, Dial modes, Roller, and Actions Ring slices.
+  * 1-click **Profile Pack Backups** (`.tar.gz` export/import of profiles + custom icons).
+* **Live English & Spanish Localization (`auto` / `en` / `es`)**:
+  * Both the Omarchy bar plugin (`i18n/en.json`, `i18n/es.json`) and the physical Keypad LCD + daemon automatically follow Omarchy's display language (*Setup → Region → Language*) live without restarting.
+  * Override anytime with `mxcc lang en`, `mxcc lang es`, or `mxcc lang auto`.
 
-`install.sh` installed the daemon under `~/.local`, the systemd user unit, and
-the plugin under `~/.config/omarchy/plugins/`. Pass `--no-udev` to skip the
-privileged step.
+---
 
-`enable-device-access.sh` writes the udev rule that lets your logged-in user
-open the keypad's `hidraw` node — needed because reads carry the button
-reports and writes upload the LCD images. It uses `uaccess`, so access follows
-the seat and is revoked on logout rather than being world-writable.
+## Shipped Profiles (19 Included)
 
-Requirements: `python3`, `imagemagick`, `wtype`.
+### Desktop & Native Apps (10)
+| Profile ID | Application | Highlights |
+|---|---|---|
+| `default` | **Desktop** *(catch-all)* | 4 pages (Media & Apps, Windows, Captures, Live Widgets & Voice), nested `Creative Apps` folder with real app icons, 5 dial modes (Scroll, Volume, Workspaces, Tabs, Brightness), nested Actions Ring |
+| `rapidraw` | **RapidRAW** | 2 pages (Editing, Sliders & View), Speed Edit + slider navigation, Zoom/Slider/Volume dial modes |
+| `digikam` | **digiKam** | 2 pages (Star culling & flags, Develop & tools), 4 dial modes |
+| `darktable` | **Darktable / Ansel** | 3 pages (Lighttable, Darkroom, Mask & View), 5 dial modes |
+| `rawtherapee` | **RawTherapee / ART** | 2 pages (Develop, Panels & View), 4 dial modes |
+| `gimp` | **GIMP** | 2 pages (Tools, Layers & Canvas), Brush size / Zoom / Opacity dial modes |
+| `kdenlive` | **Kdenlive** | 2 pages (Timeline editing, Playback & Render), Frame / Timeline / Volume dial modes |
+| `omaview` | **Omaview** | Photo viewer navigation, Fit / 100% / Rotate / Fullscreen, Photo / Zoom dial modes |
+| `obsidian` | **Obsidian** | 2 pages (Notes + `Zoom Fit` / Canvas `Fit Canvas`, Zoom & Canvas), Hold-and-Turn Zoom, Scroll / Zoom / Volume dial modes |
+| `firefox` | **Browser** *(Firefox / Zen / Chromium / Chrome / Brave)* | 2 pages (Navigation, Tabs & Zoom), sidebar-safe smooth Scroll + Hold-and-Turn Zoom |
+
+### Smart Browser-Tab Sub-Profiles (9)
+Automatically activate inside any supported browser based on the active tab title (and never hijack non-browser apps):
+
+| Profile ID | Websites Matched | Highlights |
+|---|---|---|
+| `x-social` | **X (Twitter)** | 2 pages (Feed & Threads, Video & Nav): one-handed Dialpad flow to step posts (`j`/`k`), **Open Post (`Enter`)** to read comments, smooth Scroll, **Back (`Alt+←`)**, **Open Media (`o`)**, MPRIS **Play/Pause** without scrolling, **Mute Tab (`Ctrl+M`)** |
+| `gemini-ai` | **Google Gemini, ChatGPT, Claude, Perplexity** | New Chat, Search, live **Superwhisper Dictate** widget + Dialpad button, OCR Capture, Paste+Send macro, Summarize / Improve prompt keys |
+| `wordpress-web` | **WordPress (`wp-admin` / Gutenberg)** | Save, Command Palette (`Ctrl+K`), Duplicate/Delete Block, Settings panel, Code/Visual toggle, live Dictate widget |
+| `google-photos` | **Google Photos, Lightroom Web, Flickr** | Prev/Next photo, Edit (`e`), Favorite (`f`), EXIF Info (`i`), Zoom, Download |
+| `github-web` | **GitHub / GitLab** | Command Palette (`Ctrl+K`), Search (`/`), Go to File (`t`), `g→c/i/p/a/n` navigation macros, Blame (`b`) |
+| `gmail-web` | **Gmail / Proton Mail** | Compose (`c`), Reply (`r`), Reply All (`a`), Archive (`e`), Delete, Star (`s`), Unread, Dictate, roller thread navigation (`j`/`k`) |
+| `music-web` | **YouTube Music, Spotify Web, SoundCloud** | Live MPRIS Play/Pause, live Volume widget, Audio Output switch, Search, Shuffle, Repeat, Queue |
+| `youtube` | **YouTube** | Play/Pause (`k`), -10s/+10s (`j`/`l`), Theater (`t`), Fullscreen (`f`), Captions (`c`), Speed -/+, Seek / Volume dial modes |
+| `webapp-design` | **Figma, Photopea, Excalidraw, Canva** | Undo/Redo, Tools, Zoom Fit / 100%, Hold-and-Turn Zoom, 4 dial modes |
+
+---
+
+## Requirements
+
+* **Omarchy Linux** (Hyprland + Quickshell)
+* `python3`, `imagemagick`, `wtype` (optional fallback; `/dev/uinput` is used primarily)
 
 ```bash
 omarchy pkg add python imagemagick wtype
 ```
 
-## Using it
+---
+
+## Installation
+
+### 1. Clone and install daemon + shell plugin
 
 ```bash
-mxcc status          # what the daemon sees
-mxcc profiles        # list profiles, * marks the active one
-mxcc set rapidraw    # pin a profile by hand
-mxcc set auto        # go back to following the focused window
-mxcc reload          # re-read profile files after editing them
-mxcc repaint         # reconnect the device and redraw every key
-mxcc identify        # flash each key in turn, to check the mapping
-mxcc inputs          # list input devices, to find the dialpad
-mxcc check DIR       # validate a profile directory
+git clone https://github.com/HugoRC/mxconsole.git
+cd mxconsole
+./install.sh
 ```
 
-## Profiles
+`install.sh` installs:
+* The user daemon & `mxcc` CLI into `~/.local/lib/mxconsole` and `~/.local/bin/`
+* The systemd user service `~/.config/systemd/user/mxconsole.service`
+* The Omarchy shell plugin into `~/.config/omarchy/plugins/hugorc.mxconsole/`
+* The live theme hook into `~/.config/omarchy/hooks/theme-set.d/mxconsole`
 
-A profile says which physical control runs which action, in one application.
-The daemon picks the profile whose `match` block fits the focused window.
+Pass `--no-udev` to skip the privileged udev step during upgrades.
 
-```json
-{
-  "id": "rapidraw",
-  "name": "RapidRAW",
-  "match": { "class": ["rapidraw", "com.rapidraw.rapidraw"] },
-  "keys": {
-    "1": { "label": "Undo", "shortcut": "ctrl+z" },
-    "2": { "label": "Redo", "shortcut": "ctrl+y" }
-  },
-  "dial": {
-    "cw":  { "shortcut": "ctrl+equal" },
-    "ccw": { "shortcut": "ctrl+minus" },
-    "press": { "shortcut": "space" }
-  },
-  "p1": { "label": "Presets", "shortcut": "p" },
-  "p2": { "label": "Masks", "shortcut": "m" }
-}
+### 2. Grant device access (one-time root step)
+
+```bash
+sudo ./enable-device-access.sh
 ```
 
-* `keys` are `"1"`–`"9"`, the numbers printed on the device.
-* A binding has exactly one of `shortcut`, `command` or `text`.
-* `command` is an argv array — never a shell string.
-* `match.class` matches a whole dot-separated segment, so `"rapidraw"` hits
-  both `rapidraw` and `com.rapidraw.rapidraw` but not `rapidrawplus`.
-* `match.title` outranks `match.class`; a profile with no `match` at all is the
-  catch-all.
+This installs a `uaccess` udev rule granting your logged-in desktop seat read/write access to the Keypad's `hidraw` node, the Dialpad's `event` node, and `/dev/uinput` (never world-writable; revoked on logout). Replug the Keypad or reconnect the Dialpad once after running this.
 
-### The dialpad half
+### 3. Start the daemon & enable the Omarchy bar widget
 
-The console is two devices, and they connect differently. The **keypad** is
-USB-C. The **dialpad is wireless** — Bluetooth LE or a Logi Bolt receiver, on
-two AAA batteries. It has no USB socket, which is why `mxcc status` says "not
-connected" until you pair it.
+```bash
+systemctl --user restart mxconsole
+omarchy plugin enable hugorc.mxconsole --section right
+```
 
-Pair it with the Easy-Switch button on its back (hold three seconds), or plug
-in a Bolt receiver, then check what the kernel called it:
+> **Note on `omarchy plugin add`**: You can also fetch the QML plugin directly via `omarchy plugin add <git-url> --enable`, then run `./install.sh` and `sudo ./enable-device-access.sh` from the plugin folder to install the companion hardware daemon and udev rule.
+
+### 4. Pair the wireless Dialpad
+
+The Keypad connects over USB-C; the **Dialpad is wireless** (Bluetooth LE or Logi Bolt receiver, 2× AAA batteries). Hold the Easy-Switch button on the back of the Dialpad for 3 seconds, pair it in Omarchy's Bluetooth menu, and verify:
 
 ```bash
 mxcc inputs
+mxcc status
 ```
 
-A profile can bind all of it:
+---
+
+## CLI Reference (`mxcc`)
+
+```bash
+mxcc status              # connection, active profile, page, dial mode, brightness, battery, language
+mxcc profiles            # list all profiles with page/dial-mode counts
+mxcc set <id|auto>       # pin a profile manually, or return to automatic window following
+mxcc lang [auto|en|es]   # show or switch LCD & daemon language live
+mxcc page <next|prev|N>  # switch Keypad LCD page
+mxcc add-page            # append a new 9-key page to the active profile
+mxcc remove-page         # remove a page from the active profile
+mxcc swap-keys <A> <B>   # swap two keys (0..8) on the active page/folder
+mxcc folder <id|back>    # open a nested keypad folder or go back
+mxcc dial <next|prev|id> # switch active dial mode
+mxcc brightness <0..100> # set Keypad LCD brightness (also: up, down, cycle)
+mxcc ring toggle         # open/close the radial Actions Ring 2.0 at the cursor
+mxcc step dial <N>       # tune dial sensitivity and persist to your user profile
+mxcc accel <on|off>      # toggle velocity-based dial acceleration
+mxcc export [path]       # export a timestamped .tar.gz Profile Pack (profiles + custom icons)
+mxcc import <pack.tar.gz># restore/install a Profile Pack
+mxcc create-profile      # scaffold a starter profile for the currently focused window
+mxcc reset-profile <id>  # discard user overrides and restore the bundled default
+mxcc reload              # reload profile JSONs, theme colors, and language without restarting
+mxcc repaint             # reconnect hardware and redraw the entire LCD
+mxcc identify            # flash each key 1–9 in sequence to verify hardware mapping
+mxcc inputs              # list kernel input devices to verify Dialpad detection
+mxcc check <dir>         # validate every profile JSON in a directory
+```
+
+---
+
+## Customizing Profiles
+
+You can edit any profile visually from the **MX Console** bar panel (click **Edit** or right-click any key/button/dial/slice), or place custom JSON files in `~/.config/mxconsole/profiles/` (which override bundled profiles by `id`). Run `mxcc reload` to apply manual edits live.
 
 ```json
 {
-  "dial": {
-    "step": 12,
-    "cw": { "shortcut": "ctrl+equal" },
-    "ccw": { "shortcut": "ctrl+minus" },
-    "press": { "shortcut": "space" }
+  "id": "my-app",
+  "name": "My App",
+  "match": {
+    "class": ["myapp"],
+    "title": ["Optional Tab Title"]
   },
-  "wheel": { "cw": { "shortcut": "right" }, "ccw": { "shortcut": "left" } },
+  "pages": [
+    {
+      "name": "Main",
+      "keys": {
+        "1": { "label": "Undo", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "App", "image": "app:firefox", "command": ["omarchy-launch-browser"] },
+        "3": { "label": "Vol", "widget": "volume", "color": "green" },
+        "4": {
+          "label": "Save & Go",
+          "icon": "macro",
+          "macro": [{ "shortcut": "ctrl+s" }, { "sleep_ms": 80 }, { "action": "page:next" }]
+        }
+      }
+    }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Down", "action": "scroll:page_down" },
+      "ccw": { "label": "Up", "action": "scroll:page_up" },
+      "press": { "label": "Enter", "shortcut": "enter" }
+    }
+  ],
   "buttons": {
-    "top_left":     { "label": "Info",  "shortcut": "i" },
-    "top_right":    { "label": "Masks", "shortcut": "m" },
-    "bottom_left":  { "label": "Undo",  "shortcut": "ctrl+z" },
-    "bottom_right": { "label": "Redo",  "shortcut": "ctrl+y" }
+    "top_left": {
+      "label": "Dial Mode",
+      "action": "dial:next",
+      "long_press": { "label": "Ring", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "shortcut": "ctrl+plus" },
+        "ccw": { "shortcut": "ctrl+minus" }
+      }
+    }
   }
 }
 ```
 
-`dial` is the big knob. `wheel` is the small roller — a **separate** control, so
-it can do something else. `buttons` are the four round ones, named by their
-position on the device. Any control you leave out simply does nothing.
+### Matching Precedence
+1. `match.class` + `match.title` (score 4 — smart browser-tab sub-profiles)
+2. `match.title` only (score 3)
+3. `match.class` only (score 2 — matches whole dot-separated segments, e.g. `"digikam"` matches `org.kde.digikam`)
+4. Empty `match` (score 1 — `default` catch-all)
 
-### `step`, and why the dial needs it
+---
 
-The two rotary controls are physically different, and the defaults reflect it:
+## Architecture
 
-| Control | Feel | Steps per turn | Default `step` |
-|---|---|---|---|
-| Dial | smooth, no clicks | ~400 | **12** |
-| Roller | detented, clicks | ~24 | **1** |
-
-The dial is a smooth encoder: a single turn emits *hundreds* of steps, and one
-step is roughly one degree. Firing one action per step made volume and zoom
-jump straight to their limits, so `step` says how many device steps make one
-action. Set `"step": 1` for maximum sensitivity, or raise it for a slower dial:
-
-```json
-"dial": { "step": 24, "cw": { "command": ["omarchy-audio-output-volume", "raise"] } }
+```text
+Keypad 046d:c354 ──hidraw──┐  buttons, P1/P2, HID++ 0x8040 brightness, 434×434 JPEG LCD
+Dialpad BLE/Bolt ──evdev───┤  EVIOCGRAB: smooth dial (hi-res), detented roller, 4 buttons, battery
+                           ▼
+                   mxconsole-daemon (single select() loop, pure Python stdlib)
+                   ├─ Hyprland socket2 (activewindow + activewindowv2 + windowtitlev2)
+                   ├─ Omarchy theme (colors.toml) & display language (~/.config/omarchy/language)
+                   ├─ ImageMagick 434×434 renderer + live LCD widgets + app:<name> icons
+                   ├─ /dev/uinput VirtualKeyboard (es/us) & VirtualWheel + command/macro runner
+                   └─ status JSON + unix control socket
+                           ▼
+                   hugorc.mxconsole (Quickshell BarWidget.qml + ActionsRing.qml + i18n/{en,es}.json)
 ```
 
-The roller is clicky, so one click is already one deliberate action and its
-default is 1. It takes a `step` too, if you want it coarser.
+---
 
-The device reports each movement **twice** — a coarse axis and 120 hi-res units
-for the same step — so the daemon acts on the hi-res axis and ignores the
-coarse echo once it knows the control reports both. Handling both fired every
-single step twice.
-
-### After the machine sleeps
-
-Suspending or hibernating powers the USB bus down, so the keypad comes back as
-a **new device** with a blank framebuffer and no memory of the diversion
-reports that make the P buttons reach us. The daemon notices on its own and
-puts the console back, so nothing needs pressing to wake it.
-
-It cannot learn this from the device: a hidraw node whose USB device
-re-enumerated elsewhere does not necessarily become readable, so a daemon
-reading it would wait forever on a dead descriptor. Two clocks answer instead —
-`CLOCK_BOOTTIME` keeps counting while the machine is asleep and
-`CLOCK_MONOTONIC` does not, so the difference between how far each has moved is
-exactly the sleep. The wall clock is deliberately not used, because NTP steps
-it too and a clock correction is not a resume.
-
-If the keys ever do come back dark, this forces the same recovery by hand:
+## Uninstall / Removal
 
 ```bash
-mxcc repaint
+omarchy plugin disable hugorc.mxconsole
+omarchy plugin remove hugorc.mxconsole --yes
+systemctl --user disable --now mxconsole.service
+rm -rf ~/.local/lib/mxconsole ~/.local/bin/mxconsole-daemon ~/.local/bin/mxcc \
+       ~/.config/systemd/user/mxconsole.service \
+       ~/.config/omarchy/hooks/theme-set.d/mxconsole \
+       ~/.config/omarchy/plugins/hugorc.mxconsole
+sudo rm -f /etc/udev/rules.d/70-mxconsole.rules
+systemctl --user daemon-reload
 ```
 
-### Switching workspaces on Omarchy
+*(Your personal profiles and backups under `~/.config/mxconsole/` are preserved unless you delete that folder manually.)*
 
-Compositor actions have to be **commands**, not shortcuts: synthetic key events
-reach applications but do not trigger Hyprland's own global binds, so a
-`"shortcut": "super+tab"` would do nothing. Omarchy Quattro also wraps
-`hyprctl dispatch` in a Lua layer, so Hyprland's usual raw syntax fails:
+---
+
+## Testing & Verification
 
 ```bash
-# Wrong on Quattro — it is parsed as Lua and errors out:
-hyprctl dispatch workspace 4
-
-# Right — the dispatcher object the Lua config itself uses:
-hyprctl dispatch 'hl.dsp.focus({ workspace = "m+1" })'
+./tests/run                                           # 120+ unit, end-to-end, integration & C++ protocol parity tests
+omarchy plugin validate ~/.config/omarchy/plugins/hugorc.mxconsole
+omarchy agent look plugin ~/.config/omarchy/plugins/hugorc.mxconsole
+journalctl --user -u mxconsole -n 40 --no-pager
 ```
 
-Which is what the bundled desktop profile does for the roller:
+## License
 
-```json
-"wheel": {
-  "cw":  { "label": "Next desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m+1\" })"] },
-  "ccw": { "label": "Prev desktop", "command": ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"m-1\" })"] }
-}
-```
-
-The four buttons are mouse side buttons underneath (`BTN_SIDE`, `BTN_EXTRA`,
-`BTN_FORWARD`, `BTN_BACK`), and the axes are the standard `REL_HWHEEL` /
-`REL_WHEEL` families — both pinned against `linux/input-event-codes.h` by
-`KernelHeaderTests`, because a mislabelled axis fails silently.
-
-Yours go in `~/.config/mxconsole/profiles/` and override packaged ones by id.
-`mxcc reload` picks up edits without a restart.
-
-Shipped: `default` (Desktop & Media), `rapidraw`, `digikam`, `gimp`,
-`rawtherapee`.
-
-Every shortcut above matches the app's own documented default — RapidRAW's
-`B` for before/after, digiKam's `Ctrl+Shift+A` for fit, RawTherapee's `Alt+f`
-for zoom-to-fit and `Shift+F4` for the next image — so the profiles work on a
-fresh install without rebinding anything.
-
-`default` is the catch-all, so it applies wherever no app profile matches: it
-drives media transport and volume through Omarchy's own commands
-(`omarchy-shell media previous`, `omarchy-audio-output-volume raise`) rather
-than a private player client, so it follows whatever is playing, and launches
-the terminal, browser and file manager from the other keys.
-
-## How it works
-
-```
-keypad 046d:c354 ──hidraw──┐
-   buttons: 13 ff 02 00 .. │ codes 1-9, zero-terminated
-   paging:  11 ff 0b 00 .. │ 0xa1 / 0xa2
-   LCD:     14 ff 02 2b .. │ 4095-byte packets, JPEG per tile
-
-dialpad 046d:bc00 ─evdev──┤ REL_HWHEEL / REL_HWHEEL_HI_RES
-                          ▼
-                    mxconsole daemon
-                    ├─ Hyprland socket2 → focused class/title → profile
-                    ├─ render face (ImageMagick) → upload to LCD
-                    ├─ binding → wtype / exec
-                    └─ status file + control socket
-                          ▼
-                    hugo.mxconsole (bar widget)
-```
-
-The daemon is one `select` loop over the device fds, the compositor's event
-socket and its own control socket — no polling on one source while another has
-data. The keypad's P1/P2 page buttons need a diversion report at startup, and
-the decoder understands that the grid arrives as a *set* of held keys rather
-than as press/release deltas.
-
-## Layout
-
-```
-manifest.json          Quattro plugin manifest
-BarWidget.qml          bar icon + profile panel
-i18n/                  plugin strings (en, es)
-daemon/mxconsole/      protocol, profiles, actions, render, device, daemon, cli
-daemon/bin/            mxconsole-daemon, mxcc
-profiles/              shipped profiles
-systemd/               user unit
-udev/                  access rule
-tools/                 watch-keypad.py, a standalone report decoder
-tests/                 suite, including the C++ parity check
-```
-
-## Tests
-
-```bash
-./tests/run
-```
-
-75 tests across five layers:
-
-| File | What it pins down |
-|---|---|
-| `test_mxconsole.py` | report decoding, chord parsing, profile matching, geometry |
-| `test_reference.py` | packet bytes **identical** to the upstream C++ driver, every key |
-| `test_endtoend.py` | a raw HID report runs the binding the active profile assigns |
-| `test_integration.py` | the daemon follows a Hyprland focus event and republishes |
-| `KernelHeaderTests` | evdev axes and button codes read out of `linux/input-event-codes.h` |
-
-`test_reference.py` compiles `tests/reference/mxcxx-reference.cpp` — a
-transcription of logilinux's `generateImagePackets()` — and compares packet
-count, headers and payload hash. That is what makes the Python port safe to
-maintain: it fails the moment the two disagree.
-
-## Troubleshooting
-
-| Symptom | Cause |
-|---|---|
-| `permission denied` on hidraw | udev rule not applied; replug, or `sudo udevadm trigger` |
-| Keys show nothing | daemon not running: `journalctl --user -u mxconsole -n 40` |
-| Presses do nothing | `wtype` missing, or the app is not focused |
-| Wrong profile | `mxcc status` shows the detected window class |
-
-### Watching what the keys actually do
-
-The daemon logs every report it reads and every binding it runs, so the
-question "did my press arrive?" has an answer without guessing. It is DEBUG
-level, so switch it on for the session:
-
-```bash
-systemctl --user edit mxconsole      # add -v to ExecStart
-systemctl --user restart mxconsole
-journalctl --user -u mxconsole -f
-```
-
-```
-DEBUG keypad report: 13 ff 02 00 c2 01 01 00
-DEBUG key #1 -> Previous (ran)
-```
-
-The first line is the raw HID report; the second says which profile resolved
-it and that the action ran. Remove the override to go quiet again:
-
-```bash
-systemctl --user revert mxconsole
-```
-
-`tools/watch-keypad.py` decodes the same stream standalone, for when the
-daemon is not the thing you want to debug. It reads the device itself, so stop
-the daemon first if you want an unambiguous answer.
-
-### Cost per key press
-
-A press repaints **one key**, not the whole face. That matters: redrawing all
-nine keys took ~205ms and eleven ImageMagick processes *before* the binding
-ran, so a burst of presses left the daemon behind. One tile is ~1.4KB and,
-after the first press of that key, comes straight from cache. `PressCostTests`
-in `tests/test_endtoend.py` fails if the expensive path ever returns.
-
-## Licence
-
-MIT. Protocol knowledge derived from
-[logilinux](https://github.com/logilinux/logilinux) (MIT).
+[MIT](LICENSE)

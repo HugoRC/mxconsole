@@ -1,0 +1,98 @@
+{
+  "id": "webapp-design",
+  "name": "Diseño Web",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["Photopea", "Figma", "Excalidraw", "Canva"]
+  },
+  "pages": [
+    {
+      "name": "Lienzo",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+        "3": { "label": "Selección", "icon": "select", "color": "accent", "shortcut": "v" },
+        "4": { "label": "Mano", "icon": "hand", "color": "cyan", "shortcut": "h" },
+        "5": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "ctrl+minus" },
+        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "ctrl+plus" },
+        "7": { "label": "Agrupar", "icon": "panels", "color": "purple", "shortcut": "ctrl+g" },
+        "8": { "label": "Duplicar", "icon": "copy", "color": "green", "shortcut": "ctrl+d" },
+        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+    { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+    { "label": "Selección", "icon": "select", "color": "accent", "shortcut": "v" },
+    { "label": "Agrupar", "icon": "panels", "color": "purple", "shortcut": "ctrl+g" },
+    { "label": "Duplicar", "icon": "copy", "color": "green", "shortcut": "ctrl+d" },
+    { "label": "Pantalla", "icon": "fullscreen", "color": "cyan", "shortcut": "F11" }
+  ],
+  "dial_modes": [
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "Ajustar", "shortcut": "shift+1" }
+    },
+    {
+      "id": "brush",
+      "name": "Pincel",
+      "icon": "brush",
+      "step": 8,
+      "cw": { "label": "Pincel +", "shortcut": "bracketright" },
+      "ccw": { "label": "Pincel -", "shortcut": "bracketleft" },
+      "press": { "label": "Selección", "shortcut": "v" }
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Ajustar", "shortcut": "shift+1" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
+    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Pincel",
+        "step": 8,
+        "cw": { "label": "Pincel +", "shortcut": "bracketright" },
+        "ccw": { "label": "Pincel -", "shortcut": "bracketleft" }
+      }
+    },
+    "top_right": {
+      "label": "Selección",
+      "icon": "select",
+      "color": "accent",
+      "shortcut": "v",
+      "long_press": { "label": "Mano", "shortcut": "h" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

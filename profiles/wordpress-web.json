@@ -1,0 +1,89 @@
+{
+  "id": "wordpress-web",
+  "name": "WordPress",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["— WordPress", "- WordPress", "wp-admin", "Añadir nueva entrada", "Editar entrada", "Editar página"]
+  },
+  "pages": [
+    {
+      "name": "Editor Bloques",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+        "3": { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" },
+        "4": { "label": "Comandos", "icon": "search", "color": "accent", "shortcut": "ctrl+k" },
+        "5": { "label": "Duplicar Bl.", "icon": "copy", "color": "cyan", "shortcut": "ctrl+shift+d" },
+        "6": { "label": "Borrar Bl.", "icon": "delete", "color": "red", "shortcut": "alt+shift+z" },
+        "7": { "label": "Ajustes", "icon": "panels", "color": "purple", "shortcut": "ctrl+shift+comma" },
+        "8": { "label": "Código/Vis.", "icon": "terminal", "color": "yellow", "shortcut": "ctrl+shift+alt+m" },
+        "9": { "label": "Dictar", "icon": "mic", "color": "orange", "widget": "superwhisper" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" },
+    { "label": "Comandos", "icon": "search", "color": "accent", "shortcut": "ctrl+k" },
+    { "label": "Duplicar Bl.", "icon": "copy", "color": "cyan", "shortcut": "ctrl+shift+d" },
+    { "label": "Ajustes", "icon": "panels", "color": "purple", "shortcut": "ctrl+shift+comma" },
+    { "label": "Código/Vis.", "icon": "terminal", "color": "yellow", "shortcut": "ctrl+shift+alt+m" },
+    { "label": "Dictar", "icon": "mic", "color": "orange", "command": ["superwhisper", "record"] }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Comandos", "shortcut": "ctrl+k" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "100%", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Guardar",
+      "icon": "save",
+      "color": "green",
+      "shortcut": "ctrl+s",
+      "long_press": { "label": "Comandos", "shortcut": "ctrl+k" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

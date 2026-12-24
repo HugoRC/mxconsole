@@ -19,6 +19,7 @@ import shutil
 import subprocess
 from typing import List, Optional, Sequence
 
+from .device import VirtualKeyboard
 from .profiles import Binding, parse_chord
 
 log = logging.getLogger("mxconsole.actions")
@@ -38,15 +39,21 @@ class MissingToolError(RuntimeError):
 class ActionRunner:
     """Runs bindings against the focused window."""
 
-    def __init__(self, wtype: str = "wtype", dry_run: bool = False) -> None:
+    def __init__(
+        self,
+        wtype: str = "wtype",
+        dry_run: bool = False,
+        keyboard: Optional[VirtualKeyboard] = None,
+    ) -> None:
         self._wtype = shutil.which(wtype) or ""
         self._dry_run = dry_run
-        if not self._wtype and not dry_run:
-            log.warning("wtype not found on PATH; key bindings will not fire")
+        self._keyboard = keyboard
+        if not self._wtype and not (keyboard and keyboard.available) and not dry_run:
+            log.warning("neither /dev/uinput nor wtype available; key bindings will not fire")
 
     @property
     def available(self) -> bool:
-        return bool(self._wtype) or self._dry_run
+        return bool(self._wtype) or bool(self._keyboard and self._keyboard.available) or self._dry_run
 
     def run(self, binding: Binding) -> bool:
         """Execute one binding. Returns False when it had nothing to do."""
@@ -64,6 +71,12 @@ class ActionRunner:
 
     def send_chord(self, chord: str) -> bool:
         mods, key = parse_chord(chord)
+        # Prefer real evdev keycodes over /dev/uinput when available: wtype
+        # maps every key to evdev keycode 1 (KEY_ESC), which breaks WebKitGTK
+        # / Tauri apps (e.g. RapidRAW) that inspect KeyboardEvent.code.
+        if self._keyboard is not None and self._keyboard.available:
+            if self._keyboard.send_chord(mods, key):
+                return True
         argv = self._chord_argv(mods, key)
         return self._spawn("chord", argv)
 

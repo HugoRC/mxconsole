@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "hugo.mxconsole",
+  "id": "hugorc.mxconsole",
   "name": "MX Creative Console",
-  "version": "1.0.0",
-  "author": "Hugo",
+  "version": "4.0.0",
+  "author": "HugoRC",
   "license": "MIT",
-  "description": "Drives the Logitech MX Creative Console on Omarchy. Its nine LCD keys and dial follow the application in focus, so RapidRAW, digiKam and GIMP each get their own undo, crop and zoom controls, drawn on the keys themselves.",
+  "description": "Full Logi Options+ parity and Omarchy enhancements for the Logitech MX Creative Console: nested Actions Ring 2.0, Hold-and-Turn dial clutch, Multi-Toggle keys, live LCD widgets (Volume, Pomodoro, CPU/RAM, Clock, Superwhisper), web tab sub-profiles, full visual editor with Action Picker & keystroke recorder, and Profile Pack backups.",
   "kinds": [
     "bar-widget"
   ],
@@ -15,13 +15,14 @@
   },
   "barWidget": {
     "displayName": "MX Console",
-    "description": "Connection state and the active profile, with a panel to switch profiles, reload them and identify the keys.",
+    "description": "Studio panel for Keypad & Dialpad: Actions Ring 2.0, live LCD widgets, Hold & Turn clutch, Action Picker, keystroke recorder, and backups.",
     "category": "Hardware",
     "aliases": ["mxconsole", "mx-creative-console", "logitech"],
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
       "showProfileName": false,
+      "showDialMode": false,
       "pollIntervalMs": 4000
     },
     "schema": [
@@ -30,6 +31,13 @@
         "type": "boolean",
         "label": "Show profile name",
         "description": "Print the active profile beside the icon in the bar.",
+        "defaultValue": false
+      },
+      {
+        "key": "showDialMode",
+        "type": "boolean",
+        "label": "Show dial mode",
+        "description": "Print the active dial mode in the bar.",
         "defaultValue": false
       },
       {

@@ -1,0 +1,83 @@
+{
+  "id": "omaview",
+  "name": "Omaview",
+  "match": {
+    "class": ["omaview", "Omaview", "org.omarchy.omaview"]
+  },
+  "pages": [
+    {
+      "name": "Visor Fotos",
+      "keys": {
+        "1": { "label": "Anterior", "icon": "previous", "shortcut": "left" },
+        "2": { "label": "Siguiente", "icon": "next", "shortcut": "right" },
+        "3": { "label": "Pantalla", "icon": "fullscreen", "color": "accent", "shortcut": "f" },
+        "4": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "minus" },
+        "5": { "label": "Ajustar", "icon": "zoom_fit", "color": "cyan", "shortcut": "0" },
+        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "plus" },
+        "7": { "label": "Zoom 100%", "icon": "zoom_100", "color": "blue", "shortcut": "1" },
+        "8": { "label": "Girar Der", "icon": "rotate_right", "color": "yellow", "shortcut": "r" },
+        "9": { "label": "Modo Dial", "icon": "dial", "color": "purple", "action": "dial:next" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Anterior", "icon": "previous", "shortcut": "left" },
+    { "label": "Siguiente", "icon": "next", "shortcut": "right" },
+    { "label": "Ajustar", "icon": "zoom_fit", "color": "cyan", "shortcut": "0" },
+    { "label": "Zoom 100%", "icon": "zoom_100", "color": "blue", "shortcut": "1" },
+    { "label": "Girar Der", "icon": "rotate_right", "color": "yellow", "shortcut": "r" },
+    { "label": "Pantalla", "icon": "fullscreen", "color": "accent", "shortcut": "f" }
+  ],
+  "dial_modes": [
+    {
+      "id": "navigate",
+      "name": "Fotos",
+      "icon": "photo",
+      "step": 12,
+      "accel": true,
+      "cw": { "label": "Sig. Foto", "shortcut": "right" },
+      "ccw": { "label": "Ant. Foto", "shortcut": "left" },
+      "press": { "label": "Pantalla", "shortcut": "f" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 8,
+      "cw": { "label": "Zoom +", "shortcut": "plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "minus" },
+      "press": { "label": "Ajustar", "shortcut": "0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "step": 1,
+    "cw": { "label": "Zoom +", "shortcut": "plus" },
+    "ccw": { "label": "Zoom -", "shortcut": "minus" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Pantalla",
+      "icon": "fullscreen",
+      "color": "accent",
+      "shortcut": "f",
+      "long_press": { "label": "Ajustar", "shortcut": "0" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

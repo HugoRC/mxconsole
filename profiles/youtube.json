@@ -1,0 +1,92 @@
+{
+  "id": "youtube",
+  "name": "YouTube / Vídeo Web",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["YouTube", "Twitch", "Vimeo"]
+  },
+  "pages": [
+    {
+      "name": "Reproducción",
+      "keys": {
+        "1": { "label": "-10 seg", "icon": "previous", "shortcut": "j" },
+        "2": { "label": "Play/Pausa", "icon": "play_pause", "color": "red", "shortcut": "k" },
+        "3": { "label": "+10 seg", "icon": "next", "shortcut": "l" },
+        "4": { "label": "Subtítulos", "icon": "ocr", "color": "yellow", "shortcut": "c" },
+        "5": { "label": "Modo Cine", "icon": "monitor", "color": "purple", "shortcut": "t" },
+        "6": { "label": "Pantalla", "icon": "fullscreen", "color": "accent", "shortcut": "f" },
+        "7": { "label": "Silencio", "icon": "mute", "color": "orange", "shortcut": "m" },
+        "8": { "label": "Ant. Vídeo", "icon": "back", "shortcut": "shift+p" },
+        "9": { "label": "Sig. Vídeo", "icon": "forward", "shortcut": "shift+n" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Play/Pausa", "icon": "play_pause", "color": "red", "shortcut": "k" },
+    { "label": "Subtítulos", "icon": "ocr", "color": "yellow", "shortcut": "c" },
+    { "label": "Modo Cine", "icon": "monitor", "color": "purple", "shortcut": "t" },
+    { "label": "Pantalla", "icon": "fullscreen", "color": "accent", "shortcut": "f" },
+    { "label": "Veloc. -", "icon": "previous", "color": "cyan", "shortcut": "less" },
+    { "label": "Veloc. +", "icon": "next", "color": "green", "shortcut": "greater" }
+  ],
+  "dial_modes": [
+    {
+      "id": "scrub",
+      "name": "Vídeo",
+      "icon": "youtube",
+      "step": 6,
+      "accel": true,
+      "cw": { "label": "Avanzar", "shortcut": "right" },
+      "ccw": { "label": "Atrás", "shortcut": "left" },
+      "press": { "label": "Play/Pausa", "shortcut": "k" }
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Inicio", "shortcut": "home" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "step": 2,
+    "cw": { "label": "Veloc. +", "shortcut": "greater" },
+    "ccw": { "label": "Veloc. -", "shortcut": "less" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Scroll",
+        "step": 2,
+        "accel": true,
+        "cw": { "label": "Bajar", "action": "scroll:page_down" },
+        "ccw": { "label": "Subir", "action": "scroll:page_up" }
+      }
+    },
+    "top_right": {
+      "label": "Play/Pausa",
+      "icon": "play_pause",
+      "color": "red",
+      "shortcut": "k",
+      "long_press": { "label": "Pantalla", "shortcut": "f" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

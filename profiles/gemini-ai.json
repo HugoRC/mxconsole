@@ -1,0 +1,108 @@
+{
+  "id": "gemini-ai",
+  "name": "Gemini e IA",
+  "match": {
+    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
+    "title": ["Google Gemini", "Gemini —", "Gemini - ", "ChatGPT", "Claude", "Perplexity"]
+  },
+  "pages": [
+    {
+      "name": "Asistente IA",
+      "keys": {
+        "1": { "label": "Nuevo Chat", "icon": "plus", "color": "accent", "shortcut": "ctrl+shift+o" },
+        "2": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "ctrl+shift+k" },
+        "3": { "label": "Dictar", "icon": "mic", "color": "purple", "widget": "superwhisper" },
+        "4": { "label": "Cap. OCR", "icon": "ocr", "color": "cyan", "command": ["omarchy-capture-text"] },
+        "5": {
+          "label": "Pegar+Env.",
+          "icon": "macro",
+          "color": "green",
+          "macro": [
+            { "shortcut": "ctrl+v" },
+            { "sleep_ms": 120 },
+            { "shortcut": "enter" }
+          ]
+        },
+        "6": { "label": "Portapap.", "icon": "clipboard", "color": "purple", "command": ["omarchy-menu-clipboard"] },
+        "7": {
+          "label": "Resumir",
+          "icon": "book",
+          "color": "yellow",
+          "text": "Resume los puntos clave en español de forma clara y concisa: "
+        },
+        "8": {
+          "label": "Mejorar",
+          "icon": "editor",
+          "color": "orange",
+          "text": "Revisa y mejora este contenido manteniendo la intención original: "
+        },
+        "9": { "label": "Enviar", "icon": "forward", "color": "green", "shortcut": "enter" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Nuevo Chat", "icon": "plus", "color": "accent", "shortcut": "ctrl+shift+o" },
+    { "label": "Dictar Voz", "icon": "mic", "color": "purple", "command": ["superwhisper", "record"] },
+    { "label": "Cap. OCR", "icon": "ocr", "color": "cyan", "command": ["omarchy-capture-text"] },
+    { "label": "Resumir", "icon": "book", "color": "yellow", "text": "Resume los puntos clave en español de forma clara y concisa: " },
+    { "label": "Mejorar", "icon": "editor", "color": "orange", "text": "Revisa y mejora este contenido manteniendo la intención original: " },
+    { "label": "Portapap.", "icon": "clipboard", "color": "blue", "command": ["omarchy-menu-clipboard"] }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Final", "shortcut": "end" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "100%", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Dictar",
+      "icon": "mic",
+      "color": "purple",
+      "command": ["superwhisper", "record"],
+      "long_press": { "label": "Nuevo Chat", "shortcut": "ctrl+shift+o" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

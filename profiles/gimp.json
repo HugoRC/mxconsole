@@ -4,28 +4,107 @@
   "match": {
     "class": ["gimp", "org.gimp.GIMP"]
   },
-  "keys": {
-    "1": { "label": "Undo", "shortcut": "ctrl+z" },
-    "2": { "label": "Redo", "shortcut": "ctrl+y" },
-    "3": { "label": "Previous", "shortcut": "alt+left" },
-    "4": { "label": "Next", "shortcut": "alt+right" },
-    "5": { "label": "Zoom In", "shortcut": "plus" },
-    "6": { "label": "Zoom Out", "shortcut": "minus" },
-    "7": { "label": "Crop", "shortcut": "shift+c" },
-    "8": { "label": "Export", "shortcut": "ctrl+shift+e" },
-    "9": { "label": "Fullscreen", "shortcut": "F11" }
+  "pages": [
+    {
+      "name": "Edición y Pincel",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+y" },
+        "3": { "label": "Pincel", "icon": "brush", "color": "accent", "shortcut": "p" },
+        "4": { "label": "Borrador", "icon": "eraser", "color": "orange", "shortcut": "shift+e" },
+        "5": { "label": "Pincel -", "icon": "zoom_out", "shortcut": "bracketleft" },
+        "6": { "label": "Pincel +", "icon": "zoom_in", "shortcut": "bracketright" },
+        "7": { "label": "Recortar", "icon": "crop", "color": "yellow", "shortcut": "shift+c" },
+        "8": { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "ctrl+shift+e" },
+        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
+      }
+    },
+    {
+      "name": "Selección y Color",
+      "keys": {
+        "1": { "label": "Rectáng.", "icon": "select", "shortcut": "r" },
+        "2": { "label": "Lazo", "icon": "lasso", "shortcut": "f" },
+        "3": { "label": "Varita", "icon": "wand", "shortcut": "u" },
+        "4": { "label": "Clonar", "icon": "clone", "color": "cyan", "shortcut": "c" },
+        "5": { "label": "Sanear", "icon": "heal", "color": "purple", "shortcut": "h" },
+        "6": { "label": "Mover", "icon": "move", "shortcut": "m" },
+        "7": { "label": "Niveles", "icon": "levels", "color": "blue", "shortcut": "ctrl+l" },
+        "8": { "label": "Color", "icon": "color", "color": "yellow", "shortcut": "ctrl+b" },
+        "9": { "label": "Deselec.", "icon": "reject", "shortcut": "ctrl+shift+a" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Pincel", "icon": "brush", "color": "accent", "shortcut": "p" },
+    { "label": "Borrador", "icon": "eraser", "color": "orange", "shortcut": "shift+e" },
+    { "label": "Recortar", "icon": "crop", "color": "yellow", "shortcut": "shift+c" },
+    { "label": "Clonar", "icon": "clone", "color": "cyan", "shortcut": "c" },
+    { "label": "Niveles", "icon": "levels", "color": "blue", "shortcut": "ctrl+l" },
+    { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "ctrl+shift+e" }
+  ],
+  "dial_modes": [
+    {
+      "id": "brush",
+      "name": "Pincel",
+      "icon": "brush",
+      "step": 8,
+      "cw": { "label": "Pincel +", "shortcut": "bracketright" },
+      "ccw": { "label": "Pincel -", "shortcut": "bracketleft" },
+      "press": { "label": "Deselec.", "shortcut": "ctrl+shift+a" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "minus" },
+      "press": { "label": "Ajustar", "shortcut": "ctrl+shift+j" }
+    },
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:fine_down" },
+      "ccw": { "label": "Subir", "action": "scroll:fine_up" },
+      "press": { "label": "Ajustar", "shortcut": "ctrl+shift+j" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
+    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
   },
-  "dial": {
-    "cw": { "shortcut": "plus" },
-    "ccw": { "shortcut": "minus" },
-    "press": { "shortcut": "ctrl+shift+a" }
-  },
-  "p1": { "label": "Colour", "shortcut": "ctrl+b" },
-  "p2": { "label": "Levels", "shortcut": "ctrl+l" },
   "buttons": {
-    "top_left": { "label": "Rect Select", "shortcut": "r" },
-    "top_right": { "label": "Brush", "shortcut": "p" },
-    "bottom_left": { "label": "Free Select", "shortcut": "f" },
-    "bottom_right": { "label": "Text", "shortcut": "t" }
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "minus" }
+      }
+    },
+    "top_right": {
+      "label": "Pincel",
+      "icon": "brush",
+      "shortcut": "p",
+      "long_press": { "label": "Borrador", "shortcut": "shift+e" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
   }
 }

@@ -1,0 +1,7 @@
+#!/bin/bash
+# Omarchy theme-set hook: refresh MX Creative Console LCD colors immediately
+# whenever the user switches themes.
+MXCC="$HOME/.local/bin/mxcc"
+if [[ -x "$MXCC" ]]; then
+  "$MXCC" reload --theme-only >/dev/null 2>&1 || true
+fi

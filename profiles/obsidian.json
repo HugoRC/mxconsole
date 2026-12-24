@@ -1,0 +1,120 @@
+{
+  "id": "obsidian",
+  "name": "Obsidian",
+  "match": {
+    "class": ["obsidian", "Obsidian"]
+  },
+  "pages": [
+    {
+      "name": "Notas",
+      "keys": {
+        "1": { "label": "Nueva Nota", "icon": "plus", "color": "green", "shortcut": "ctrl+n" },
+        "2": { "label": "Abrir Ráp.", "icon": "folder", "color": "cyan", "shortcut": "ctrl+o" },
+        "3": { "label": "Comandos", "icon": "menu", "color": "accent", "shortcut": "ctrl+p" },
+        "4": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "ctrl+shift+f" },
+        "5": { "label": "Negrita", "icon": "ocr", "shortcut": "ctrl+b" },
+        "6": {
+          "label": "Ajustar",
+          "icon": "zoom_fit",
+          "color": "cyan",
+          "shortcut": "ctrl+0",
+          "long_press": { "label": "Ajust. Lienzo", "shortcut": "shift+1" }
+        },
+        "7": { "label": "Vista/Edic.", "icon": "book", "color": "purple", "shortcut": "ctrl+e" },
+        "8": { "label": "Atrás", "icon": "back", "shortcut": "ctrl+alt+left" },
+        "9": { "label": "Adelante", "icon": "forward", "shortcut": "ctrl+alt+right" }
+      }
+    },
+    {
+      "name": "Zoom y Lienzo",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+y" },
+        "3": { "label": "Grafo", "icon": "panels", "color": "purple", "shortcut": "ctrl+g" },
+        "4": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "ctrl+minus" },
+        "5": { "label": "Ajustar 100%", "icon": "zoom_100", "color": "cyan", "shortcut": "ctrl+0" },
+        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "ctrl+plus" },
+        "7": {
+          "label": "Ajust. Lienzo",
+          "icon": "zoom_fit",
+          "color": "green",
+          "shortcut": "shift+1",
+          "long_press": { "label": "Ajust. Selec.", "shortcut": "shift+2" }
+        },
+        "8": {
+          "label": "Pantalla",
+          "icon": "fullscreen",
+          "color": "accent",
+          "command": ["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = \"fullscreen\" })"]
+        },
+        "9": { "label": "Cerrar Pest.", "icon": "close", "color": "red", "shortcut": "ctrl+w" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Nueva Nota", "icon": "plus", "color": "green", "shortcut": "ctrl+n" },
+    { "label": "Abrir Ráp.", "icon": "folder", "color": "cyan", "shortcut": "ctrl+o" },
+    { "label": "Comandos", "icon": "menu", "color": "accent", "shortcut": "ctrl+p" },
+    { "label": "Ajustar", "icon": "zoom_fit", "color": "cyan", "shortcut": "ctrl+0" },
+    { "label": "Ajust. Lienzo", "icon": "fullscreen", "color": "green", "shortcut": "shift+1" },
+    { "label": "Vista/Edic.", "icon": "book", "color": "purple", "shortcut": "ctrl+e" },
+    { "label": "Grafo", "icon": "panels", "color": "yellow", "shortcut": "ctrl+g" }
+  ],
+  "dial_modes": [
+    {
+      "id": "scroll",
+      "name": "Scroll",
+      "icon": "scroll",
+      "step": 2,
+      "accel": true,
+      "cw": { "label": "Bajar", "action": "scroll:page_down" },
+      "ccw": { "label": "Subir", "action": "scroll:page_up" },
+      "press": { "label": "Vista/Edic.", "shortcut": "ctrl+e" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "Ajustar", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "hold_dial": {
+        "label": "Zoom",
+        "step": 10,
+        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+      }
+    },
+    "top_right": {
+      "label": "Ajustar",
+      "icon": "zoom_fit",
+      "color": "cyan",
+      "shortcut": "ctrl+0",
+      "long_press": { "label": "Ajust. Lienzo", "shortcut": "shift+1" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

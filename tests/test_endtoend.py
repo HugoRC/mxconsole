@@ -295,6 +295,469 @@ class DeviceToActionTests(unittest.TestCase):
         self.assertEqual(len(status["keys"]), 9)
         self.assertEqual(status["keys"][0]["label"], "K0")
 
+    def test_p_buttons_cycle_pages_on_multipage_profile(self):
+        from mxconsole.profiles import Page
+
+        self.daemon.active = Profile(
+            id="multi",
+            name="Multi",
+            pages=(
+                Page(name="One", keys={0: Binding(label="A", shortcut="a")}),
+                Page(name="Two", keys={0: Binding(label="B", shortcut="b")}),
+            ),
+        )
+        self.runner.fired.clear()
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["a"])
+
+        # Press P2 -> next page
+        self._feed(bytes((0x11, 0xFF, 0x0B, 0x00, 0x01, 0xA2)))
+        self._feed(bytes((0x11, 0xFF, 0x0B, 0x00, 0x00, 0x00)))
+        self.assertEqual(self.daemon.current_page_index(), 1)
+
+        self.runner.fired.clear()
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["b"])
+
+    def test_dial_modes_switch_and_change_rotation_binding(self):
+        from mxconsole.profiles import DialMode
+
+        self.daemon.active = Profile(
+            id="modes",
+            name="Modes",
+            dial_modes=(
+                DialMode(id="zoom", name="Zoom", step=1, cw=Binding(shortcut="plus")),
+                DialMode(id="brush", name="Brush", step=1, cw=Binding(shortcut="bracketright")),
+            ),
+            buttons={"top_left": Binding(label="Mode", action="dial:next")},
+        )
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["plus"])
+
+        # Switch dial mode via dialpad button
+        self.daemon._handle_dialpad_key(275, 1)
+        self.assertEqual(self.daemon.current_dial_mode_index(), 1)
+        self.runner.fired.clear()
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["bracketright"])
+
+    def test_ipc_create_profile_and_set_key(self):
+        self.daemon.window_class = "org.kde.krita"
+        reply = self.daemon._dispatch({"command": "create-profile"})
+        self.assertTrue(reply["ok"], reply)
+        self.assertEqual(reply["profile"], "krita")
+
+        edit = self.daemon._dispatch({
+            "command": "set-key",
+            "profile": "krita",
+            "page": 0,
+            "key": 0,
+            "label": "My Undo",
+            "shortcut": "ctrl+z",
+            "icon": "undo",
+            "color": "green",
+        })
+        self.assertTrue(edit["ok"], edit)
+        self.assertEqual(self.daemon.active.binding_for_key(0).label, "My Undo")
+        self.assertEqual(self.daemon.active.binding_for_key(0).color, "green")
+
+    def test_scroll_actions_emit_to_virtual_wheel(self):
+        from mxconsole.profiles import DialMode
+
+        recorded = []
+        self.daemon.virtual_wheel = type("W", (), {
+            "scroll": lambda _self, vertical_hi=0, horizontal_hi=0: (recorded.append((vertical_hi, horizontal_hi)) or True),
+            "close": lambda _self: None,
+        })()
+        self.daemon.active = Profile(
+            id="reader",
+            name="Reader",
+            dial_modes=(
+                DialMode(
+                    id="scroll",
+                    name="Scroll",
+                    step=1,
+                    cw=Binding(action="scroll:fine_down"),
+                    ccw=Binding(action="scroll:fine_up"),
+                ),
+            ),
+        )
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.daemon._handle_rotation(0x0C, -device.UNITS_PER_STEP)
+        self.assertEqual(recorded, [(-48, 0), (48, 0)])
+
+    def test_window_next_and_prev_actions_dispatch(self):
+        steps = []
+        self.daemon._cycle_window_across_monitors = lambda step: (steps.append(step) or True)
+        self.daemon.active = Profile(
+            id="nav",
+            name="Nav",
+            buttons={
+                "top_left": Binding(label="App Ant.", action="window:prev"),
+                "top_right": Binding(label="App Sig.", action="window:next"),
+            },
+        )
+        self.daemon._handle_dialpad_key(275, 1)  # top_left
+        self.daemon._handle_dialpad_key(276, 1)  # top_right
+        self.assertEqual(steps, [-1, 1])
+
+    def test_safe_scroll_target_avoids_browser_right_sidebar_and_other_monitor(self):
+        from mxconsole.daemon import _safe_scroll_target
+
+        firefox = {"class": "firefox", "at": [17, 42], "size": [2526, 1386]}
+        # Cursor parked on right vertical tab bar (x=2450) -> nudge to safe center
+        target = _safe_scroll_target(firefox, (2450, 500))
+        self.assertIsNotNone(target)
+        self.assertTrue(400 < target[0] < 2000)
+        self.assertTrue(200 < target[1] < 1300)
+
+        # Cursor already inside the web page -> leave untouched
+        self.assertIsNone(_safe_scroll_target(firefox, (1200, 600)))
+
+        # Cursor parked on the left monitor (x=-500) -> nudge into Firefox
+        self.assertIsNotNone(_safe_scroll_target(firefox, (-500, 500)))
+
+        # Non-browser window: cursor near right edge (still inside) is left untouched
+        editor = {"class": "antigravity", "at": [-1423, 42], "size": [1406, 2506]}
+        self.assertIsNone(_safe_scroll_target(editor, (-100, 500)))
+        self.assertIsNotNone(_safe_scroll_target(editor, (500, 500)))
+
+    def test_long_press_short_vs_long_fire_on_dialpad_button(self):
+        self.daemon.active = Profile(
+            id="lp",
+            name="LP",
+            buttons={
+                "top_left": Binding(
+                    label="Short",
+                    shortcut="a",
+                    long_press=Binding(label="Long", shortcut="b"),
+                )
+            },
+        )
+        # Short press: press then immediate release fires 'a'
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 1)
+        self.assertEqual(self.runner.fired, [])  # waits for release or threshold
+        self.daemon._handle_dialpad_key(275, 0)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["a"])
+
+        # Long press: press, expire deadline, flush -> fires 'b', release is silent
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 1)
+        for tok in list(self.daemon._pending_long.keys()):
+            _, bnd, what = self.daemon._pending_long[tok]
+            self.daemon._pending_long[tok] = (time.monotonic() - 1.0, bnd, what)
+        self.daemon._flush_long_presses()
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["b"])
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 0)
+        self.assertEqual(self.runner.fired, [])
+
+    def test_smart_action_macro_executes_all_steps(self):
+        self.daemon.active = Profile(
+            id="mac",
+            name="Mac",
+            keys={
+                0: Binding(
+                    label="Combo",
+                    macro=(
+                        {"shortcut": "ctrl+5"},
+                        {"sleep_ms": 10},
+                        {"shortcut": "alt+3"},
+                    ),
+                )
+            },
+        )
+        self.runner.fired.clear()
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+5"])
+        time.sleep(0.06)
+        self.daemon._flush_macro_queue()
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["ctrl+5", "alt+3"])
+
+    def test_folders_open_navigate_and_exit_via_p1(self):
+        from mxconsole.profiles import Folder
+
+        self.daemon.active = Profile(
+            id="fld",
+            name="Fld",
+            keys={0: Binding(label="Open", action="folder:open:tools")},
+            folders={
+                "tools": Folder(
+                    id="tools",
+                    name="Tools",
+                    keys={
+                        0: Binding(label="Inside", shortcut="x"),
+                        8: Binding(label="Back", action="folder:back"),
+                    },
+                )
+            },
+        )
+        # Open folder via key 1
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual(self.daemon.current_folder_id(), "tools")
+        # Pressing key 1 inside folder runs 'x'
+        self.runner.fired.clear()
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["x"])
+        # Pressing P1 exits the folder
+        self._feed(bytes((0x11, 0xFF, 0x0B, 0x00, 0x01, 0xA1)))
+        self.assertIsNone(self.daemon.current_folder_id())
+
+    def test_actions_ring_open_dial_rotate_and_activate(self):
+        self.daemon.active = Profile(
+            id="rng",
+            name="Rng",
+            ring=(
+                Binding(label="First", shortcut="a"),
+                Binding(label="Second", shortcut="b"),
+                Binding(label="Third", shortcut="c"),
+            ),
+        )
+        rep = self.daemon._dispatch({"command": "ring", "verb": "open"})
+        self.assertTrue(rep["ok"])
+        self.assertTrue(self.daemon.status()["ring"]["open"])
+        self.assertEqual(self.daemon.status()["ring"]["selectedIndex"], 0)
+
+        # Rotate roller +1 -> moves selection to index 1
+        self.daemon._handle_rotation(0x0B, device.UNITS_PER_STEP)
+        self.assertEqual(self.daemon.status()["ring"]["selectedIndex"], 1)
+
+        # Press top_right on dialpad -> activates 'Second' ('b') and closes ring
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(276, 1)
+        self.assertFalse(self.daemon.status()["ring"]["open"])
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["b"])
+
+    def test_dial_velocity_acceleration_scales_fast_turns(self):
+        from mxconsole.profiles import DialMode
+
+        self.daemon.active = Profile(
+            id="acc",
+            name="Acc",
+            dial_modes=(
+                DialMode(id="fast", name="Fast", step=2, accel=True, cw=Binding(shortcut="right")),
+            ),
+        )
+        self.runner.fired.clear()
+        # A large rapid hi-res burst (360 units = 3 steps -> 3x = 9 steps -> 4 fires at step=2)
+        self.daemon._handle_rotation(0x0C, 360)
+        self.assertGreaterEqual(len(self.runner.fired), 3)
+
+    def test_ipc_brightness_accel_set_button_and_reset_profile(self):
+        rep = self.daemon._dispatch({"command": "brightness", "level": 55})
+        self.assertTrue(rep["ok"])
+        self.assertEqual(rep["brightness"], 55)
+
+        self.daemon.window_class = "org.example.custom"
+        self.daemon._dispatch({"command": "create-profile"})
+        btn = self.daemon._dispatch({
+            "command": "set-button",
+            "profile": "custom",
+            "name": "top_left",
+            "label": "Anillo",
+            "action": "ring:toggle",
+            "long_press": {"label": "Dial", "action": "dial:next"},
+        })
+        self.assertTrue(btn["ok"], btn)
+        self.assertEqual(self.daemon.active.binding_for_button("top_left").action, "ring:toggle")
+        self.assertEqual(self.daemon.active.binding_for_button("top_left").long_press.action, "dial:next")
+
+        acc = self.daemon._dispatch({"command": "set-accel", "accel": True})
+        self.assertTrue(acc["ok"], acc)
+        self.assertTrue(self.daemon.status()["dialAccel"])
+
+        rst = self.daemon._dispatch({"command": "reset-profile", "id": "custom"})
+        self.assertTrue(rst["ok"], rst)
+        self.assertTrue(rst["reset"])
+
+    def test_hold_and_turn_dial_clutch_temporarily_overrides_dial_without_firing_button(self):
+        from mxconsole.profiles import DialMode, HoldDial
+
+        self.daemon.active = Profile(
+            id="clutch",
+            name="Clutch",
+            dial_modes=(
+                DialMode(id="scroll", name="Scroll", step=1, cw=Binding(shortcut="down")),
+            ),
+            buttons={
+                "top_left": Binding(
+                    label="Modo",
+                    shortcut="m",
+                    long_press=Binding(label="Ring", shortcut="r"),
+                    hold_dial=HoldDial(
+                        label="Zoom",
+                        step=1,
+                        cw=Binding(shortcut="plus"),
+                        ccw=Binding(shortcut="minus"),
+                    ),
+                )
+            },
+        )
+        # 1. Hold top_left and rotate dial -> fires 'plus' (Zoom), cancels 'm' & 'r'
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 1)
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["plus"])
+        # Release top_left -> must NOT fire 'm' or 'r'
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 0)
+        self.assertEqual(self.runner.fired, [])
+        # Next dial turn is back on normal Scroll ('down')!
+        self.daemon._handle_rotation(0x0C, device.UNITS_PER_STEP)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["down"])
+
+        # 2. Quick tap without turning dial still fires short-press ('m')
+        self.runner.fired.clear()
+        self.daemon._handle_dialpad_key(275, 1)
+        self.daemon._handle_dialpad_key(275, 0)
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["m"])
+
+    def test_multi_toggle_cycle_key_advances_sequential_states(self):
+        self.daemon.active = Profile(
+            id="cyc",
+            name="Cyc",
+            keys={
+                0: Binding(
+                    label="Tool",
+                    cycle=(
+                        Binding(label="Pincel", shortcut="p", color="accent"),
+                        Binding(label="Borrador", shortcut="e", color="orange"),
+                        Binding(label="Clonar", shortcut="c", color="cyan"),
+                    ),
+                )
+            },
+        )
+        self.assertEqual(self.daemon.status()["keys"][0]["label"], "Pincel")
+        self.runner.fired.clear()
+        # Press 1 -> switches to Borrador ('e')
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["e"])
+        self.assertEqual(self.daemon.status()["keys"][0]["label"], "Borrador")
+        # Press 2 -> switches to Clonar ('c')
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["e", "c"])
+        # Press 3 -> wraps back to Pincel ('p')
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00)))
+        self._feed(bytes((0x13, 0xFF, 0x02, 0x00, 0x00, 0x01, 0x00)))
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["e", "c", "p"])
+
+    def test_actions_ring_nested_submenu_drilldown_and_back(self):
+        self.daemon.active = Profile(
+            id="subrng",
+            name="SubRng",
+            ring=(
+                Binding(
+                    label="Capturas",
+                    submenu=(
+                        Binding(label="Región", shortcut="r"),
+                        Binding(label="OCR", shortcut="o"),
+                    ),
+                ),
+                Binding(label="Directo", shortcut="d"),
+            ),
+        )
+        self.daemon._dispatch({"command": "ring", "verb": "open"})
+        self.assertEqual(self.daemon.status()["ring"]["depth"], 0)
+        # Activate index 0 ('Capturas' submenu) -> stays open at depth 1!
+        self.daemon._dispatch({"command": "ring", "verb": "activate", "index": 0})
+        st = self.daemon.status()["ring"]
+        self.assertTrue(st["open"])
+        self.assertEqual(st["depth"], 1)
+        self.assertEqual([i["label"] for i in st["items"]], ["Región", "OCR"])
+
+        # Left Dialpad button (275) goes back to depth 0 without closing!
+        self.daemon._handle_dialpad_key(275, 1)
+        st = self.daemon.status()["ring"]
+        self.assertTrue(st["open"])
+        self.assertEqual(st["depth"], 0)
+
+        # Drill in again and activate 'OCR' -> fires 'o' and closes
+        self.daemon._dispatch({"command": "ring", "verb": "activate", "index": 0})
+        self.runner.fired.clear()
+        self.daemon._dispatch({"command": "ring", "verb": "activate", "index": 1})
+        self.assertFalse(self.daemon.status()["ring"]["open"])
+        self.assertEqual([b.shortcut for b in self.runner.fired], ["o"])
+
+    def test_pomodoro_widget_and_studio_ipc_operations(self):
+        self.daemon.window_class = "org.example.studioapp"
+        self.daemon._dispatch({"command": "create-profile"})
+
+        # Add page, swap keys, add folder, edit dial trigger, edit ring item
+        add_pg = self.daemon._dispatch({"command": "add-page", "profile": "studioapp", "name": "Extra"})
+        self.assertTrue(add_pg["ok"], add_pg)
+        self.assertEqual(self.daemon.active.page_count, 2)
+
+        sw = self.daemon._dispatch({"command": "swap-keys", "profile": "studioapp", "page": 0, "key_a": 0, "key_b": 2})
+        self.assertTrue(sw["ok"], sw)
+        self.assertEqual(self.daemon.active.binding_for_key(0, 0).label, "Guardar")
+        self.assertEqual(self.daemon.active.binding_for_key(2, 0).label, "Deshacer")
+
+        af = self.daemon._dispatch({"command": "add-folder", "profile": "studioapp", "id": "tools", "name": "Tools"})
+        self.assertTrue(af["ok"], af)
+        self.assertIn("tools", self.daemon.active.folders)
+        self.daemon._dispatch({"command": "set-folder", "folder": "back"})
+
+        dt = self.daemon._dispatch({
+            "command": "set-dial-trigger",
+            "profile": "studioapp",
+            "mode": 0,
+            "trigger": "press",
+            "label": "Top",
+            "shortcut": "ctrl+home",
+        })
+        self.assertTrue(dt["ok"], dt)
+
+        # Edit slice 0, remove slice 7, and append a new slice
+        ri_edit = self.daemon._dispatch({
+            "command": "set-ring-item",
+            "profile": "studioapp",
+            "index": 0,
+            "label": "Save",
+            "shortcut": "ctrl+s",
+            "icon": "save",
+        })
+        self.assertTrue(ri_edit["ok"], ri_edit)
+        ri_rm = self.daemon._dispatch({
+            "command": "set-ring-item",
+            "profile": "studioapp",
+            "index": 7,
+            "remove": True,
+        })
+        self.assertTrue(ri_rm["ok"], ri_rm)
+        ri_add = self.daemon._dispatch({
+            "command": "set-ring-item",
+            "profile": "studioapp",
+            "append": True,
+            "label": "Export",
+            "shortcut": "ctrl+e",
+            "icon": "export",
+        })
+        self.assertTrue(ri_add["ok"], ri_add)
+
+        # Pomodoro widget key toggle & reset on page 0
+        self.daemon._dispatch({"command": "set-page", "page": 0})
+        self.daemon._dispatch({
+            "command": "set-key",
+            "profile": "studioapp",
+            "page": 0,
+            "key": 4,
+            "label": "Pomodoro",
+            "widget": "pomodoro",
+        })
+        self.assertFalse(self.daemon._pomo_running)
+        self.daemon._dispatch({"command": "trigger", "kind": "key", "target": 4})
+        self.assertTrue(self.daemon._pomo_running)
+        self.daemon._run_action("pomodoro:reset")
+        self.assertFalse(self.daemon._pomo_running)
+
 
 class PressCostTests(unittest.TestCase):
     """A key press must paint one tile, never the whole face.

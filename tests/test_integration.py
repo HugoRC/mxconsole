@@ -129,30 +129,83 @@ class WindowFollowingTests(unittest.TestCase):
     def test_unknown_app_falls_back_to_default(self):
         self._emit("activewindow>>rapidraw,RapidRAW")
         self.assertTrue(self._wait_profile("rapidraw"))
-        self._emit("activewindow>>firefox,Mozilla Firefox")
+        self._emit("activewindow>>org.example.notepad,Untitled")
         self.assertTrue(self._wait_profile("default"),
                         f"status was {self._status().get('profile')}")
+
+    def test_focusing_new_v3_profiles(self):
+        for wclass, expected in (
+            ("firefox", "firefox"),
+            ("org.kde.kdenlive", "kdenlive"),
+            ("omaview", "omaview"),
+            ("obsidian", "obsidian"),
+        ):
+            self._emit(f"activewindow>>{wclass},{expected}")
+            self.assertTrue(
+                self._wait_profile(expected),
+                f"{wclass} expected {expected}, got {self._status().get('profile')}",
+            )
 
     def test_profile_switch_updates_the_key_labels(self):
         self._emit("activewindow>>rapidraw,RapidRAW")
         self.assertTrue(self._wait_profile("rapidraw"))
         status = self._status()
         labels = [k["label"] for k in status["keys"]]
-        self.assertEqual(labels[0], "Undo")
+        self.assertEqual(labels[0], "Speed Edit")
         self.assertEqual(len(labels), 9)
 
         self._emit("activewindow>>org.kde.digikam,digiKam")
         self.assertTrue(self._wait_profile("digikam"))
         labels = [k["label"] for k in self._status()["keys"]]
-        # digiKam's first key is also Undo, but its page buttons differ, so
-        # compare something that actually changes between the two profiles.
-        self.assertEqual(labels[2], "Previous")
+        # digiKam's first page is Selección, so key #1 is 1 Estrella and #3 is 3 Estrellas.
+        self.assertEqual(labels[0], "1 Estrella")
+        self.assertEqual(labels[2], "3 Estrellas")
+
+    def test_focusing_darktable_selects_its_profile(self):
+        self._emit("activewindow>>org.darktable.darktable,darktable")
+        self.assertTrue(self._wait_profile("darktable"),
+                        f"status was {self._status().get('profile')}")
 
     def test_title_containing_commas_is_handled(self):
         # Hyprland joins class and title with a comma, and titles may contain
         # their own commas; the class must still parse correctly.
         self._emit("activewindow>>rapidraw,photo.cr3 — edit, crop, export")
         self.assertTrue(self._wait_profile("rapidraw"))
+
+    def test_quickshell_overlay_focus_preserves_app_profile(self):
+        self._emit("activewindow>>rapidraw,RapidRAW")
+        self.assertTrue(self._wait_profile("rapidraw"))
+        # Opening BarWidget popup or Actions Ring makes Hyprland report org.quickshell;
+        # the daemon must keep rapidraw active instead of dropping back to default.
+        self._emit("activewindow>>org.quickshell,")
+        time.sleep(0.15)
+        self.assertEqual(self._status().get("profile"), "rapidraw")
+
+    def test_browser_tab_subprofiles_switch_automatically_by_title(self):
+        self._emit("activewindow>>firefox,Noticias — Mozilla Firefox")
+        self._emit("activewindowv2>>55673aeec670")
+        self.assertTrue(self._wait_profile("firefox"))
+
+        self._emit("activewindow>>firefox,Edición RAW en Linux — YouTube — Mozilla Firefox")
+        self.assertTrue(self._wait_profile("youtube"))
+
+        self._emit("activewindow>>firefox,Prototipo — Figma — Mozilla Firefox")
+        self.assertTrue(self._wait_profile("webapp-design"))
+
+        # Dynamic SPA tab/title changes inside the focused browser window emit windowtitlev2>>
+        self._emit("windowtitlev2>>55673aeec670,Inicio / X — Mozilla Firefox")
+        self.assertTrue(self._wait_profile("x-social"))
+
+        self._emit("windowtitlev2>>55673aeec670,Google Gemini — Mozilla Firefox")
+        self.assertTrue(self._wait_profile("gemini-ai"))
+
+        # Title changes from an unfocused background window must NOT hijack the active profile
+        self._emit("windowtitlev2>>deadbeef9999,Curso RAW — YouTube — Mozilla Firefox")
+        time.sleep(0.15)
+        self.assertEqual(self._status().get("profile"), "gemini-ai")
+
+        self._emit("windowtitlev2>>55673aeec670,Noticias — Mozilla Firefox")
+        self.assertTrue(self._wait_profile("firefox"))
 
 
 if __name__ == "__main__":

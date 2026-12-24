@@ -5,7 +5,7 @@
 #
 #   1. the daemon (`mxconsole`) and its CLI (`mxcc`) under ~/.local, plus a
 #      systemd user unit that runs it with the graphical session;
-#   2. the Omarchy shell plugin (`hugo.mxconsole`) that puts the state and the
+#   2. the Omarchy shell plugin (`hugorc.mxconsole`) that puts the state and the
 #      profile switcher in the bar.
 #
 # The udev rule is the only step that needs root, because it changes access to
@@ -13,11 +13,12 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PLUGIN_ID="hugo.mxconsole"
+PLUGIN_ID="hugorc.mxconsole"
 PLUGIN_DIR="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
 LIB_DIR="$HOME/.local/lib/mxconsole"
 BIN_DIR="$HOME/.local/bin"
 CONFIG_DIR="$HOME/.config/mxconsole/profiles"
+ICONS_DIR="$HOME/.config/mxconsole/icons"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
@@ -41,7 +42,7 @@ fi
 # ------------------------------------------------------------------- daemon
 
 say "installing the daemon into $LIB_DIR"
-mkdir -p "$LIB_DIR" "$BIN_DIR" "$CONFIG_DIR"
+mkdir -p "$LIB_DIR" "$BIN_DIR" "$CONFIG_DIR" "$ICONS_DIR"
 rm -rf "$LIB_DIR/mxconsole" "$LIB_DIR/profiles"
 # Copy the package without bytecode caches: they are interpreter-version
 # specific and stale ones in an install are pure confusion.
@@ -71,6 +72,9 @@ say "installing the shell plugin into $PLUGIN_DIR"
 mkdir -p "$PLUGIN_DIR"
 install -m 0644 "$REPO/manifest.json" "$PLUGIN_DIR/manifest.json"
 install -m 0644 "$REPO/BarWidget.qml" "$PLUGIN_DIR/BarWidget.qml"
+if [[ -f "$REPO/ActionsRing.qml" ]]; then
+  install -m 0644 "$REPO/ActionsRing.qml" "$PLUGIN_DIR/ActionsRing.qml"
+fi
 if [[ -d "$REPO/i18n" ]]; then
   mkdir -p "$PLUGIN_DIR/i18n"
   cp -r "$REPO/i18n/." "$PLUGIN_DIR/i18n/" 2>/dev/null || true
@@ -78,6 +82,15 @@ fi
 
 if ! omarchy-plugin-validate "$PLUGIN_DIR"; then
   warn "the plugin did not validate; the shell will refuse to load it"
+fi
+
+# ------------------------------------------------------------------ theme hook
+
+if [[ -f "$REPO/hooks/theme-set-mxconsole" ]]; then
+  say "installing Omarchy theme-set hook"
+  HOOK_DIR="$HOME/.config/omarchy/hooks/theme-set.d"
+  mkdir -p "$HOOK_DIR"
+  install -m 0755 "$REPO/hooks/theme-set-mxconsole" "$HOOK_DIR/mxconsole"
 fi
 
 # --------------------------------------------------------------------- udev

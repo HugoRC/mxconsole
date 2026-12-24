@@ -1,0 +1,97 @@
+{
+  "id": "kdenlive",
+  "name": "Kdenlive",
+  "match": {
+    "class": ["kdenlive", "org.kde.kdenlive"]
+  },
+  "pages": [
+    {
+      "name": "Edición",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+        "3": { "label": "Cortar", "icon": "cut", "color": "orange", "shortcut": "shift+r" },
+        "4": { "label": "Selección", "icon": "select", "color": "accent", "shortcut": "s" },
+        "5": { "label": "Cuchilla", "icon": "cut", "color": "yellow", "shortcut": "x" },
+        "6": { "label": "Espaciador", "icon": "move", "color": "cyan", "shortcut": "m" },
+        "7": { "label": "Borrar", "icon": "reject", "color": "red", "shortcut": "delete" },
+        "8": { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" },
+        "9": { "label": "Render", "icon": "export", "color": "purple", "shortcut": "ctrl+enter" }
+      }
+    },
+    {
+      "name": "Transporte",
+      "keys": {
+        "1": { "label": "Rebobinar", "icon": "previous", "shortcut": "j" },
+        "2": { "label": "Play/Pausa", "icon": "play_pause", "color": "accent", "shortcut": "space" },
+        "3": { "label": "Avanzar", "icon": "next", "shortcut": "l" },
+        "4": { "label": "Entrada I", "icon": "back", "color": "cyan", "shortcut": "i" },
+        "5": { "label": "Salida O", "icon": "forward", "color": "cyan", "shortcut": "o" },
+        "6": { "label": "Marcador", "icon": "bookmark", "color": "yellow", "shortcut": "asterisk" },
+        "7": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "ctrl+minus" },
+        "8": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "ctrl+plus" },
+        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Play/Pausa", "icon": "play_pause", "color": "accent", "shortcut": "space" },
+    { "label": "Cortar", "icon": "cut", "color": "orange", "shortcut": "shift+r" },
+    { "label": "Selección", "icon": "select", "color": "cyan", "shortcut": "s" },
+    { "label": "Cuchilla", "icon": "cut", "color": "yellow", "shortcut": "x" },
+    { "label": "Marcador", "icon": "bookmark", "color": "blue", "shortcut": "asterisk" },
+    { "label": "Render", "icon": "export", "color": "green", "shortcut": "ctrl+enter" }
+  ],
+  "dial_modes": [
+    {
+      "id": "timeline",
+      "name": "Timeline",
+      "icon": "video",
+      "step": 4,
+      "accel": true,
+      "cw": { "label": "Adelante", "shortcut": "right" },
+      "ccw": { "label": "Atrás", "shortcut": "left" },
+      "press": { "label": "Play/Pausa", "shortcut": "space" }
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "Ajustar", "shortcut": "ctrl+0" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "step": 1,
+    "cw": { "label": "Frame +", "shortcut": "right" },
+    "ccw": { "label": "Frame -", "shortcut": "left" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Play/Pausa",
+      "icon": "play_pause",
+      "color": "accent",
+      "shortcut": "space",
+      "long_press": { "label": "Cortar", "shortcut": "shift+r" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}

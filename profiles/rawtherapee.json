@@ -1,35 +1,104 @@
 {
   "id": "rawtherapee",
-  "name": "RawTherapee",
+  "name": "RawTherapee / ART",
   "match": {
-    "class": ["rawtherapee", "RawTherapee"]
+    "class": ["rawtherapee", "RawTherapee", "art", "ART"]
   },
-  "keys": {
-    "1": { "label": "Undo", "shortcut": "ctrl+z" },
-    "2": { "label": "Redo", "shortcut": "ctrl+shift+z" },
-    "3": { "label": "Before/After", "shortcut": "shift+b" },
-    "4": { "label": "Previous", "shortcut": "shift+F3" },
-    "5": { "label": "Next", "shortcut": "shift+F4" },
-    "6": { "label": "Crop", "shortcut": "c" },
-    "7": { "label": "Zoom Fit", "shortcut": "alt+f" },
-    "8": { "label": "Zoom 100%", "shortcut": "z" },
-    "9": { "label": "Save", "shortcut": "ctrl+s" }
-  },
-  "dial": {
-    "cw": { "shortcut": "equal" },
-    "ccw": { "shortcut": "minus" },
-    "press": { "shortcut": "alt+f" }
-  },
-  "p1": { "label": "Exposure", "shortcut": "alt+e" },
-  "p2": { "label": "Rotate", "shortcut": "bracketright" },
+  "pages": [
+    {
+      "name": "Revelado",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
+        "3": { "label": "Antes/Desp", "icon": "before_after", "color": "accent", "shortcut": "shift+b" },
+        "4": { "label": "Anterior", "icon": "previous", "shortcut": "shift+F3" },
+        "5": { "label": "Siguiente", "icon": "next", "shortcut": "shift+F4" },
+        "6": { "label": "Recortar", "icon": "crop", "color": "yellow", "shortcut": "c" },
+        "7": { "label": "Enderezar", "icon": "straighten", "color": "orange", "shortcut": "s" },
+        "8": { "label": "Bal. Blanco", "icon": "wb", "color": "cyan", "shortcut": "w" },
+        "9": { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" }
+      }
+    },
+    {
+      "name": "Herramientas",
+      "keys": {
+        "1": { "label": "Exposición", "icon": "exposure", "color": "yellow", "shortcut": "alt+e" },
+        "2": { "label": "Detalle", "icon": "detail", "color": "blue", "shortcut": "alt+d" },
+        "3": { "label": "Color", "icon": "color", "color": "purple", "shortcut": "alt+c" },
+        "4": { "label": "Sombras", "icon": "shadows", "shortcut": "less" },
+        "5": { "label": "Luces", "icon": "highlights", "shortcut": "greater" },
+        "6": { "label": "Mano", "icon": "hand", "shortcut": "h" },
+        "7": { "label": "Ajustar", "icon": "zoom_fit", "shortcut": "alt+f" },
+        "8": { "label": "Zoom 100%", "icon": "zoom_100", "shortcut": "z" },
+        "9": { "label": "Paneles", "icon": "panels", "shortcut": "l" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Antes/Desp", "icon": "before_after", "color": "accent", "shortcut": "shift+b" },
+    { "label": "Recortar", "icon": "crop", "color": "yellow", "shortcut": "c" },
+    { "label": "Enderezar", "icon": "straighten", "color": "orange", "shortcut": "s" },
+    { "label": "Bal. Blanco", "icon": "wb", "color": "cyan", "shortcut": "w" },
+    { "label": "Zoom 100%", "icon": "zoom_100", "color": "blue", "shortcut": "z" },
+    { "label": "Guardar", "icon": "save", "color": "green", "shortcut": "ctrl+s" }
+  ],
+  "dial_modes": [
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "equal" },
+      "ccw": { "label": "Zoom -", "shortcut": "minus" },
+      "press": { "label": "Ajustar", "shortcut": "alt+f" }
+    },
+    {
+      "id": "sliders",
+      "name": "Deslizadores",
+      "icon": "scroll",
+      "step": 4,
+      "accel": true,
+      "cw": { "label": "Subir", "action": "scroll:up" },
+      "ccw": { "label": "Bajar", "action": "scroll:down" },
+      "press": { "label": "Comparar", "shortcut": "shift+b" }
+    },
+    {
+      "id": "navigate",
+      "name": "Fotos",
+      "icon": "next",
+      "step": 14,
+      "cw": { "label": "Sig. Foto", "shortcut": "shift+F4" },
+      "ccw": { "label": "Ant. Foto", "shortcut": "shift+F3" },
+      "press": { "label": "Comparar", "shortcut": "shift+b" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
   "wheel": {
-    "cw": { "shortcut": "shift+F4" },
-    "ccw": { "shortcut": "shift+F3" }
+    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
+    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
   },
   "buttons": {
-    "top_left": { "label": "Hand Tool", "shortcut": "h" },
-    "top_right": { "label": "Info", "shortcut": "i" },
-    "bottom_left": { "label": "Straighten", "shortcut": "s" },
-    "bottom_right": { "label": "White Bal.", "shortcut": "w" }
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Bal. Blanco",
+      "icon": "wb",
+      "shortcut": "w",
+      "long_press": { "label": "Antes/Desp", "shortcut": "shift+b" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
   }
 }

@@ -1,0 +1,128 @@
+{
+  "id": "darktable",
+  "name": "Darktable / Ansel",
+  "match": {
+    "class": ["darktable", "org.darktable.darktable", "ansel", "org.ansel.ansel"]
+  },
+  "pages": [
+    {
+      "name": "Revelado",
+      "keys": {
+        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
+        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+y" },
+        "3": { "label": "Recorte Luz", "icon": "exposure", "color": "yellow", "shortcut": "o" },
+        "4": { "label": "Anterior", "icon": "previous", "shortcut": "backspace" },
+        "5": { "label": "Siguiente", "icon": "next", "shortcut": "space" },
+        "6": { "label": "Recortar", "icon": "crop", "color": "orange", "shortcut": "alt+c" },
+        "7": { "label": "Copiar Hist", "icon": "copy", "color": "blue", "shortcut": "ctrl+c" },
+        "8": { "label": "Pegar Hist", "icon": "paste", "color": "cyan", "shortcut": "ctrl+v" },
+        "9": { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "ctrl+e" }
+      }
+    },
+    {
+      "name": "Selección",
+      "keys": {
+        "1": { "label": "1 Estrella", "icon": "star", "color": "yellow", "shortcut": "1" },
+        "2": { "label": "2 Estrellas", "icon": "star", "color": "yellow", "shortcut": "2" },
+        "3": { "label": "3 Estrellas", "icon": "star", "color": "yellow", "shortcut": "3" },
+        "4": { "label": "4 Estrellas", "icon": "star", "color": "orange", "shortcut": "4" },
+        "5": { "label": "5 Estrellas", "icon": "star", "color": "orange", "shortcut": "5" },
+        "6": { "label": "Sin Estrel.", "icon": "star_off", "shortcut": "0" },
+        "7": { "label": "Rechazar", "icon": "reject", "color": "red", "shortcut": "r" },
+        "8": { "label": "Mesa Luz", "icon": "light_table", "color": "blue", "shortcut": "l" },
+        "9": { "label": "Cuarto Osc", "icon": "darkroom", "color": "accent", "shortcut": "d" }
+      }
+    },
+    {
+      "name": "Vista y Dial",
+      "keys": {
+        "1": { "label": "Ajustar", "icon": "zoom_fit", "shortcut": "alt+1" },
+        "2": { "label": "Zoom 100%", "icon": "zoom_100", "shortcut": "alt+2" },
+        "3": { "label": "Zoom 200%", "icon": "zoom_in", "shortcut": "alt+3" },
+        "4": { "label": "Paneles", "icon": "panels", "shortcut": "tab" },
+        "5": { "label": "Info", "icon": "info", "shortcut": "i" },
+        "6": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" },
+        "7": { "label": "Dial: Zoom", "icon": "zoom", "color": "accent", "action": "dial:mode:zoom" },
+        "8": { "label": "Dial: Pinc.", "icon": "brush", "color": "purple", "action": "dial:mode:brush" },
+        "9": { "label": "Dial: Desl.", "icon": "scroll", "color": "cyan", "action": "dial:mode:sliders" }
+      }
+    }
+  ],
+  "ring": [
+    { "label": "Cuarto Osc", "icon": "darkroom", "color": "accent", "shortcut": "d" },
+    { "label": "Mesa Luz", "icon": "light_table", "color": "blue", "shortcut": "l" },
+    { "label": "Recortar", "icon": "crop", "color": "orange", "shortcut": "alt+c" },
+    { "label": "Recorte Luz", "icon": "exposure", "color": "yellow", "shortcut": "o" },
+    { "label": "Copiar Hist", "icon": "copy", "color": "cyan", "shortcut": "ctrl+c" },
+    { "label": "Exportar", "icon": "export", "color": "green", "shortcut": "ctrl+e" }
+  ],
+  "dial_modes": [
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "icon": "zoom",
+      "step": 10,
+      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
+      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
+      "press": { "label": "Ajustar", "shortcut": "alt+1" }
+    },
+    {
+      "id": "sliders",
+      "name": "Deslizadores",
+      "icon": "scroll",
+      "step": 4,
+      "accel": true,
+      "cw": { "label": "Subir", "action": "scroll:up" },
+      "ccw": { "label": "Bajar", "action": "scroll:down" },
+      "press": { "label": "Ajustar", "shortcut": "alt+1" }
+    },
+    {
+      "id": "brush",
+      "name": "Pincel",
+      "icon": "brush",
+      "step": 8,
+      "cw": { "label": "Más grande", "shortcut": "bracketright" },
+      "ccw": { "label": "Más peq.", "shortcut": "bracketleft" },
+      "press": { "label": "Ajustar", "shortcut": "alt+1" }
+    },
+    {
+      "id": "navigate",
+      "name": "Fotos",
+      "icon": "next",
+      "step": 14,
+      "accel": true,
+      "cw": { "label": "Sig. Foto", "shortcut": "space" },
+      "ccw": { "label": "Ant. Foto", "shortcut": "backspace" },
+      "press": { "label": "Cuarto Osc", "shortcut": "d" }
+    },
+    {
+      "id": "volume",
+      "name": "Volumen",
+      "icon": "volume",
+      "step": 10,
+      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
+      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
+      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+    }
+  ],
+  "wheel": {
+    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
+    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
+  },
+  "buttons": {
+    "top_left": {
+      "label": "Modo Dial",
+      "icon": "dial",
+      "action": "dial:next",
+      "long_press": { "label": "Anillo", "action": "ring:toggle" }
+    },
+    "top_right": {
+      "label": "Cuarto Osc",
+      "icon": "darkroom",
+      "shortcut": "d",
+      "long_press": { "label": "Mesa Luz", "shortcut": "l" }
+    },
+    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
+    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+  }
+}
