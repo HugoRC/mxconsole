@@ -590,6 +590,7 @@ _LAYOUT_SYMBOLS = {
         "colon": (["shift"], 52),          # Shift+. -> ':'
         "underscore": (["shift"], 53),     # Shift+- -> '_'
         "asterisk": (["shift"], 27),       # Shift++ -> '*'
+        "numbersign": (["altgr"], 4),      # AltGr+3 -> '#'
         "apostrophe": ([], 12),            # KEY_MINUS -> "'"
         "grave": ([], 26),
     },
@@ -605,6 +606,7 @@ _LAYOUT_SYMBOLS = {
         "colon": (["shift"], 39),          # Shift+;
         "underscore": (["shift"], 12),     # Shift+-
         "asterisk": (["shift"], 9),        # Shift+8
+        "numbersign": (["shift"], 4),      # Shift+3 -> '#'
         "apostrophe": ([], 40),            # KEY_APOSTROPHE
         "grave": ([], 41),                 # KEY_GRAVE
     },

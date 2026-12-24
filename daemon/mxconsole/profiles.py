@@ -237,6 +237,8 @@ _KEY_ALIASES = {
     "greater": "greater",
     "underscore": "underscore",
     "asterisk": "asterisk",
+    "hash": "numbersign",
+    "numbersign": "numbersign",
     "kp_add": "KP_Add",
     "kp_subtract": "KP_Subtract",
 }

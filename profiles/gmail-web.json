@@ -9,24 +9,56 @@
     {
       "name": "Bandeja",
       "keys": {
-        "1": { "label": "Redactar", "icon": "plus", "color": "accent", "shortcut": "c" },
-        "2": { "label": "Responder", "icon": "back", "color": "cyan", "shortcut": "r" },
-        "3": { "label": "Resp. Todos", "icon": "forward", "color": "blue", "shortcut": "a" },
-        "4": { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
-        "5": { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "delete" },
-        "6": { "label": "Buscar", "icon": "search", "color": "purple", "shortcut": "slash" },
-        "7": { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
-        "8": { "label": "No leído", "icon": "info", "color": "orange", "shortcut": "shift+u" },
+        "1": {
+          "label": "Selec.",
+          "icon": "select",
+          "color": "accent",
+          "shortcut": "x",
+          "long_press": { "label": "Abrir", "shortcut": "enter" }
+        },
+        "2": {
+          "label": "Abrir",
+          "icon": "popout",
+          "color": "cyan",
+          "shortcut": "enter",
+          "long_press": { "label": "Volver", "shortcut": "u" }
+        },
+        "3": { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
+        "4": { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "numbersign" },
+        "5": {
+          "label": "No leído",
+          "icon": "info",
+          "color": "orange",
+          "shortcut": "shift+u",
+          "long_press": { "label": "Leído", "shortcut": "shift+i" }
+        },
+        "6": { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
+        "7": {
+          "label": "Responder",
+          "icon": "back",
+          "color": "blue",
+          "shortcut": "r",
+          "long_press": { "label": "Resp. Todos", "shortcut": "a" }
+        },
+        "8": {
+          "label": "Redactar",
+          "icon": "plus",
+          "color": "accent",
+          "shortcut": "c",
+          "long_press": { "label": "Buscar", "shortcut": "slash" }
+        },
         "9": { "label": "Dictar", "icon": "mic", "color": "purple", "widget": "superwhisper" }
       }
     }
   ],
   "ring": [
-    { "label": "Redactar", "icon": "plus", "color": "accent", "shortcut": "c" },
-    { "label": "Responder", "icon": "back", "color": "cyan", "shortcut": "r" },
+    { "label": "Selec.", "icon": "select", "color": "accent", "shortcut": "x" },
+    { "label": "Abrir", "icon": "popout", "color": "cyan", "shortcut": "enter" },
+    { "label": "Volver", "icon": "back", "color": "blue", "shortcut": "u" },
     { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
-    { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
-    { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" },
+    { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "numbersign" },
+    { "label": "Redactar", "icon": "plus", "color": "yellow", "shortcut": "c" },
+    { "label": "Responder", "icon": "editor", "color": "orange", "shortcut": "r" },
     { "label": "Dictar", "icon": "mic", "color": "purple", "command": ["superwhisper", "record"] }
   ],
   "dial_modes": [
@@ -38,7 +70,7 @@
       "accel": true,
       "cw": { "label": "Bajar", "action": "scroll:page_down" },
       "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Archivar", "shortcut": "e" }
+      "press": { "label": "Selec.", "shortcut": "x" }
     },
     {
       "id": "threads",
@@ -60,7 +92,7 @@
     }
   ],
   "wheel": {
-    "step": 2,
+    "step": 1,
     "cw": { "label": "Sig. Correo", "shortcut": "j" },
     "ccw": { "label": "Ant. Correo", "shortcut": "k" }
   },
@@ -78,11 +110,11 @@
       }
     },
     "top_right": {
-      "label": "Archivar",
-      "icon": "pick",
-      "color": "green",
-      "shortcut": "e",
-      "long_press": { "label": "Redactar", "shortcut": "c" }
+      "label": "Selec.",
+      "icon": "select",
+      "color": "accent",
+      "shortcut": "x",
+      "long_press": { "label": "Abrir", "shortcut": "enter" }
     },
     "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
     "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
