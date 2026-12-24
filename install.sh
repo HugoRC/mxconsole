@@ -39,22 +39,129 @@ if ! command -v omarchy-shell >/dev/null; then
   warn "omarchy-shell not found; is this an Omarchy machine?"
 fi
 
+# ------------------------------------------------------------------ helpers
+
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# Verify that a target directory (or its nearest existing ancestor) is a real
+# directory owned by the current user and never a symlink.
+verify_owned_dir() {
+  local target="$1"
+  if [[ -L "$target" ]]; then
+    die "refusing to install into symlink: $target"
+  fi
+  if [[ -e "$target" ]]; then
+    [[ -d "$target" ]] || die "expected directory, found non-directory: $target"
+    [[ -O "$target" ]] || die "refusing to modify directory not owned by $(id -un): $target"
+  fi
+  local parent
+  parent="$(dirname "$target")"
+  if [[ -L "$parent" ]]; then
+    die "refusing to install under symlinked parent: $parent"
+  fi
+  if [[ -e "$parent" && ! -O "$parent" ]]; then
+    die "refusing to create under directory not owned by $(id -un): $parent"
+  fi
+}
+
+STAGE_ROOT=""
+cleanup_staging() {
+  if [[ -n "$STAGE_ROOT" && -d "$STAGE_ROOT" ]]; then
+    rm -rf "$STAGE_ROOT"
+  fi
+}
+trap cleanup_staging EXIT
+
+# Atomically replace $dst with staged directory $src (both on the same parent
+# filesystem), restoring the previous copy if anything fails mid-swap.
+swap_dir() {
+  local src="$1"
+  local dst="$2"
+  local backup=""
+  verify_owned_dir "$dst"
+  if [[ -d "$dst" ]]; then
+    backup="$(mktemp -d "$(dirname "$dst")/.prev.XXXXXX")"
+    rmdir "$backup"
+    mv "$dst" "$backup"
+  fi
+  if ! mv "$src" "$dst"; then
+    if [[ -n "$backup" && -d "$backup" ]]; then
+      mv "$backup" "$dst" || true
+    fi
+    die "failed to activate staged directory: $dst"
+  fi
+  if [[ -n "$backup" && -d "$backup" ]]; then
+    rm -rf "$backup"
+  fi
+}
+
 # ------------------------------------------------------------------- daemon
 
-say "installing the daemon into $LIB_DIR"
+say "staging and validating daemon before installing into $LIB_DIR"
+verify_owned_dir "$LIB_DIR"
+verify_owned_dir "$BIN_DIR"
+verify_owned_dir "$CONFIG_DIR"
+verify_owned_dir "$ICONS_DIR"
 mkdir -p "$LIB_DIR" "$BIN_DIR" "$CONFIG_DIR" "$ICONS_DIR"
-rm -rf "$LIB_DIR/mxconsole" "$LIB_DIR/profiles"
-# Copy the package without bytecode caches: they are interpreter-version
-# specific and stale ones in an install are pure confusion.
-(cd "$REPO/daemon" && tar --exclude='__pycache__' --exclude='*.pyc' -cf - mxconsole) \
-  | (cd "$LIB_DIR" && tar -xf -)
 
-# Refresh the built-in profiles but never touch the user's own (they live in
-# ~/.config/mxconsole/profiles).
-mkdir -p "$LIB_DIR/profiles"
+STAGE_ROOT="$(mktemp -d "$LIB_DIR/.stage.XXXXXX")"
+chmod 0700 "$STAGE_ROOT"
+
+# Copy the package without bytecode caches into staging first.
+(cd "$REPO/daemon" && tar --exclude='__pycache__' --exclude='*.pyc' -cf - mxconsole) \
+  | (cd "$STAGE_ROOT" && tar -xf -)
+
+mkdir -p "$STAGE_ROOT/profiles"
 for profile in "$REPO"/profiles/*.json; do
-  cp "$profile" "$LIB_DIR/profiles/$(basename "$profile")"
+  cp "$profile" "$STAGE_ROOT/profiles/$(basename "$profile")"
 done
+
+# Validate the staged daemon package & profiles before touching the active install.
+if ! PYTHONPATH="$STAGE_ROOT" python3 -m mxconsole.cli check "$STAGE_ROOT/profiles" >/dev/null; then
+  die "staged profile validation failed; active installation was left untouched"
+fi
+
+# ------------------------------------------------------------------- plugin
+
+PLUGINS_ROOT="$HOME/.config/omarchy/plugins"
+verify_owned_dir "$PLUGINS_ROOT"
+verify_owned_dir "$PLUGIN_DIR"
+mkdir -p "$PLUGINS_ROOT"
+
+STAGE_PLUGIN="$(mktemp -d "$PLUGINS_ROOT/.stage-${PLUGIN_ID}.XXXXXX")"
+chmod 0700 "$STAGE_PLUGIN"
+# Ensure plugin staging is also cleaned up on exit.
+cleanup_staging() {
+  if [[ -n "${STAGE_ROOT:-}" && -d "$STAGE_ROOT" ]]; then
+    rm -rf "$STAGE_ROOT"
+  fi
+  if [[ -n "${STAGE_PLUGIN:-}" && -d "$STAGE_PLUGIN" ]]; then
+    rm -rf "$STAGE_PLUGIN"
+  fi
+}
+
+install -m 0644 "$REPO/manifest.json" "$STAGE_PLUGIN/manifest.json"
+install -m 0644 "$REPO/BarWidget.qml" "$STAGE_PLUGIN/BarWidget.qml"
+if [[ -f "$REPO/ActionsRing.qml" ]]; then
+  install -m 0644 "$REPO/ActionsRing.qml" "$STAGE_PLUGIN/ActionsRing.qml"
+fi
+if [[ -d "$REPO/i18n" ]]; then
+  mkdir -p "$STAGE_PLUGIN/i18n"
+  cp -r "$REPO/i18n/." "$STAGE_PLUGIN/i18n/" 2>/dev/null || true
+fi
+
+if command -v omarchy-plugin-validate >/dev/null; then
+  if ! omarchy-plugin-validate "$STAGE_PLUGIN"; then
+    die "staged plugin failed validation; active installation was left untouched"
+  fi
+else
+  warn "omarchy-plugin-validate not found; skipping plugin schema validation"
+fi
+
+# Everything staged and validated cleanly — now swap into active locations.
+say "installing the daemon into $LIB_DIR"
+swap_dir "$STAGE_ROOT/mxconsole" "$LIB_DIR/mxconsole"
+swap_dir "$STAGE_ROOT/profiles" "$LIB_DIR/profiles"
 
 # The entry points import from the copy under ~/.local/lib; they add that
 # parent to sys.path themselves, so no PYTHONPATH is needed.
@@ -62,27 +169,14 @@ install -m 0755 "$REPO/daemon/bin/mxconsole-daemon" "$BIN_DIR/mxconsole-daemon"
 install -m 0755 "$REPO/daemon/bin/mxcc" "$BIN_DIR/mxcc"
 
 say "installing the systemd user unit"
+verify_owned_dir "$HOME/.config/systemd/user"
 mkdir -p "$HOME/.config/systemd/user"
 install -m 0644 "$REPO/systemd/mxconsole.service" "$HOME/.config/systemd/user/mxconsole.service"
 systemctl --user daemon-reload
 
-# ------------------------------------------------------------------- plugin
-
 say "installing the shell plugin into $PLUGIN_DIR"
-mkdir -p "$PLUGIN_DIR"
-install -m 0644 "$REPO/manifest.json" "$PLUGIN_DIR/manifest.json"
-install -m 0644 "$REPO/BarWidget.qml" "$PLUGIN_DIR/BarWidget.qml"
-if [[ -f "$REPO/ActionsRing.qml" ]]; then
-  install -m 0644 "$REPO/ActionsRing.qml" "$PLUGIN_DIR/ActionsRing.qml"
-fi
-if [[ -d "$REPO/i18n" ]]; then
-  mkdir -p "$PLUGIN_DIR/i18n"
-  cp -r "$REPO/i18n/." "$PLUGIN_DIR/i18n/" 2>/dev/null || true
-fi
-
-if ! omarchy-plugin-validate "$PLUGIN_DIR"; then
-  warn "the plugin did not validate; the shell will refuse to load it"
-fi
+chmod 0755 "$STAGE_PLUGIN"
+swap_dir "$STAGE_PLUGIN" "$PLUGIN_DIR"
 
 # ------------------------------------------------------------------ theme hook
 

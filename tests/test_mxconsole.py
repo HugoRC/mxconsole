@@ -922,6 +922,124 @@ class LogiParityProtocolAndProfileTests(unittest.TestCase):
             self.assertEqual(st_es["profileName"], "Escritorio")
             self.assertEqual(st_es["keys"][0]["label"], "Anterior")
 
+    def test_profile_pack_import_bounds_entries_size_links_and_private_staging(self):
+        import io
+        import stat
+        import tarfile
+        from mxconsole import profiles as prof_mod
+
+        with tempfile.TemporaryDirectory() as src_dir, tempfile.TemporaryDirectory() as dst_dir:
+            u_dst = os.path.join(dst_dir, "profiles")
+            i_dst = os.path.join(dst_dir, "icons")
+
+            # 1) Exceeding total entry count must be rejected
+            many_tar = os.path.join(src_dir, "many.tar.gz")
+            with tarfile.open(many_tar, "w:gz") as tar:
+                payload = b'{"id":"p","keys":{}}'
+                for idx in range(prof_mod._PACK_MAX_ENTRIES + 5):
+                    ti = tarfile.TarInfo(f"profiles/p{idx}.json")
+                    ti.size = len(payload)
+                    tar.addfile(ti, io.BytesIO(payload))
+            with self.assertRaises(ProfileError):
+                prof_mod.import_profile_pack(many_tar, user_dir=u_dst, icons_dir=i_dst)
+
+            # 2) Exceeding total expanded bytes across members must be rejected
+            big_tar = os.path.join(src_dir, "big.tar.gz")
+            with tarfile.open(big_tar, "w:gz") as tar:
+                p_raw = b'{"id":"ok","keys":{}}'
+                ti = tarfile.TarInfo("profiles/ok.json")
+                ti.size = len(p_raw)
+                tar.addfile(ti, io.BytesIO(p_raw))
+                # 10 x 1.8 MiB = 18 MiB > 16 MiB total cap (each under 2 MiB per-member cap)
+                chunk = b"\x00" * (1800 * 1024)
+                for idx in range(10):
+                    ti = tarfile.TarInfo(f"icons/img{idx}.png")
+                    ti.size = len(chunk)
+                    tar.addfile(ti, io.BytesIO(chunk))
+            with self.assertRaises(ProfileError):
+                prof_mod.import_profile_pack(big_tar, user_dir=u_dst, icons_dir=i_dst)
+
+            # 3) Symlink inside archive must be rejected
+            sym_tar = os.path.join(src_dir, "sym.tar.gz")
+            with tarfile.open(sym_tar, "w:gz") as tar:
+                ti = tarfile.TarInfo("icons/link.png")
+                ti.type = tarfile.SYMTYPE
+                ti.linkname = "/etc/passwd"
+                tar.addfile(ti)
+            with self.assertRaises(ProfileError):
+                prof_mod.import_profile_pack(sym_tar, user_dir=u_dst, icons_dir=i_dst)
+
+            # 4) Valid import writes private 0600 files and leaves no leftover temp files
+            good_tar = os.path.join(src_dir, "good.tar.gz")
+            with tarfile.open(good_tar, "w:gz") as tar:
+                p_raw = b'{"id":"safe","name":"Safe","keys":{"1":{"label":"A","shortcut":"a"}}}'
+                ti = tarfile.TarInfo("profiles/safe.json")
+                ti.size = len(p_raw)
+                tar.addfile(ti, io.BytesIO(p_raw))
+                i_raw = b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'
+                ti2 = tarfile.TarInfo("icons/safe.svg")
+                ti2.size = len(i_raw)
+                tar.addfile(ti2, io.BytesIO(i_raw))
+            res = prof_mod.import_profile_pack(good_tar, user_dir=u_dst, icons_dir=i_dst)
+            self.assertEqual(res["profiles"], ["safe"])
+            self.assertEqual(res["icons"], ["safe.svg"])
+            icon_mode = stat.S_IMODE(os.stat(os.path.join(i_dst, "safe.svg")).st_mode)
+            prof_mode = stat.S_IMODE(os.stat(os.path.join(u_dst, "safe.json")).st_mode)
+            self.assertEqual(icon_mode, 0o600)
+            self.assertEqual(prof_mode, 0o600)
+            self.assertEqual(os.listdir(i_dst), ["safe.svg"])
+
+    def test_session_lock_and_unverifiable_state_suspend_all_input_actions(self):
+        from mxconsole.daemon import Daemon, DaemonConfig
+
+        with tempfile.TemporaryDirectory() as directory:
+            here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            cfg = DaemonConfig(
+                builtin_profiles=os.path.join(here, "profiles"),
+                user_profiles=os.path.join(directory, "user"),
+                runtime_dir=os.path.join(directory, "run"),
+                dry_run=False,
+            )
+            d = Daemon(cfg)
+            d.load_profiles()
+            d._reselect()
+            fired = []
+            d.runner = mock.Mock()
+            d.runner.run.side_effect = lambda b: (fired.append(b.label), True)[1]
+            # Deliberately keep keypad_fd = None (e.g. Dialpad-only session)
+            self.assertIsNone(d.keypad_fd)
+
+            fake_res = mock.Mock()
+            with mock.patch("shutil.which", return_value="/usr/bin/omarchy-hyprland-session-locked"), \
+                 mock.patch("subprocess.run", return_value=fake_res):
+                # Locked (exit 0) -> suspend all input actions even without keypad
+                fake_res.returncode = 0
+                d._check_session_lock()
+                self.assertTrue(d._inputs_suspended())
+                d._handle_grid_or_page(protocol.GridButtonEvent(index=0, pressed=True))
+                d._handle_dialpad_key(275, 1)
+                self.assertFalse(d._run_action("dial:next"))
+                self.assertEqual(fired, [])
+
+                # Undetermined (exit 2) -> fail-closed, still suspended
+                fake_res.returncode = 2
+                d._check_session_lock()
+                self.assertTrue(d._inputs_suspended())
+                self.assertFalse(d._run_action("page:next"))
+                self.assertEqual(fired, [])
+
+                # Unlocked (exit 1) -> resume inputs cleanly
+                fake_res.returncode = 1
+                d._check_session_lock()
+                self.assertFalse(d._inputs_suspended())
+                self.assertTrue(d._run_action("page:next"))
+
+            # Missing checker binary -> fail-closed (unverifiable)
+            with mock.patch("shutil.which", return_value=None):
+                d._check_session_lock()
+                self.assertTrue(d._inputs_suspended())
+                self.assertFalse(d._run_action("page:next"))
+
 
 if __name__ == "__main__":
     unittest.main()

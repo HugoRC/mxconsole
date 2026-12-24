@@ -286,6 +286,8 @@ class Daemon:
         self.language: str = detect_language("auto")
         self._lang_sig: Optional[Tuple[str, int]] = None
         self._session_locked = False
+        self._session_lock_verified = True
+        self._lock_warned = False
         self._saved_brightness: Optional[int] = None
 
         # Long-press and Hold-and-Turn (Dial clutch) tracking
@@ -939,29 +941,86 @@ class Daemon:
             log.warning("could not set keypad brightness: %s", exc)
             return False
 
+    def _inputs_suspended(self) -> bool:
+        """True when device input actions must be suspended (locked or unverifiable)."""
+        return self._session_locked or not self._session_lock_verified
+
+    def _clear_pending_inputs(self) -> None:
+        self._pending_long.clear()
+        self._pending_short_only.clear()
+        self._long_fired.clear()
+        self._held_buttons.clear()
+        self._clutch_used.clear()
+        self._macro_queue.clear()
+        self._pending_hi.clear()
+        self._active_key = None
+        if self._ring_open:
+            self._ring_open = False
+            self._ring_stack.clear()
+            self._ring_pending_hi = 0
+
     def _check_session_lock(self) -> None:
-        """Auto-dim the LCD to 0% while Hyprland session lock is active."""
-        if self.config.dry_run or self.keypad_fd is None or self._brightness_feat_idx is None:
+        """Track Hyprland session lock state (even without keypad) and gate inputs/LCD.
+
+        ``omarchy-hyprland-session-locked`` exits 0 when locked, 1 when unlocked,
+        and 2 when undetermined. Any non-(0, 1) result, timeout, or missing
+        checker is treated fail-closed as unverified so hardware input actions
+        are suspended until the session is confirmed unlocked.
+        """
+        if self.config.dry_run:
             return
         checker = shutil.which("omarchy-hyprland-session-locked")
-        if not checker:
+        locked: Optional[bool] = None
+        if checker:
+            try:
+                res = subprocess.run(
+                    [checker],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=0.6,
+                )
+                if res.returncode == 0:
+                    locked = True
+                elif res.returncode == 1:
+                    locked = False
+            except (OSError, subprocess.SubprocessError):
+                locked = None
+
+        if locked is None:
+            if self._session_lock_verified:
+                self._session_lock_verified = False
+                self._clear_pending_inputs()
+                if not self._lock_warned:
+                    log.warning("session lock state unverifiable -> suspending hardware input actions")
+                    self._lock_warned = True
+                self._write_status()
             return
-        try:
-            res = subprocess.run([checker], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=0.6)
-            locked = (res.returncode == 0)
-        except (OSError, subprocess.SubprocessError):
-            return
+
+        self._lock_warned = False
+        was_unverified = not self._session_lock_verified
+        self._session_lock_verified = True
+
         if locked and not self._session_locked:
             self._session_locked = True
-            self._saved_brightness = self.brightness
-            self.set_brightness(0, persist=False)
-            log.info("session locked -> dimmed keypad LCD to 0%%")
-        elif not locked and self._session_locked:
+            self._clear_pending_inputs()
+            if self.keypad_fd is not None and self._brightness_feat_idx is not None:
+                self._saved_brightness = self.brightness
+                self.set_brightness(0, persist=False)
+                log.info("session locked -> suspended inputs and dimmed keypad LCD to 0%%")
+            else:
+                log.info("session locked -> suspended hardware input actions")
+            self._write_status()
+        elif not locked and (self._session_locked or was_unverified):
+            was_locked = self._session_locked
             self._session_locked = False
-            restore = self._saved_brightness if self._saved_brightness is not None else self.brightness
-            self._saved_brightness = None
-            self.set_brightness(restore, persist=False)
-            log.info("session unlocked -> restored keypad LCD to %d%%", restore)
+            if was_locked and self.keypad_fd is not None and self._brightness_feat_idx is not None:
+                restore = self._saved_brightness if self._saved_brightness is not None else self.brightness
+                self._saved_brightness = None
+                self.set_brightness(restore, persist=False)
+                log.info("session unlocked -> resumed inputs and restored keypad LCD to %d%%", restore)
+            else:
+                log.info("session unlocked -> resumed hardware input actions")
+            self._write_status()
 
     # ------------------------------------------------------------ lifecycle
 
@@ -1325,6 +1384,10 @@ class Daemon:
             self._activate_key_or_binding(binding, what, key_index=kidx)
 
     def _flush_long_presses(self) -> None:
+        if self._inputs_suspended():
+            if self._pending_long:
+                self._pending_long.clear()
+            return
         if not self._pending_long:
             return
         now = time.monotonic()
@@ -1356,6 +1419,8 @@ class Daemon:
         self._run_binding(binding, what)
 
     def _handle_grid_or_page(self, event) -> None:
+        if self._inputs_suspended():
+            return
         if isinstance(event, protocol.PButtonEvent):
             if not event.pressed:
                 return
@@ -1414,6 +1479,8 @@ class Daemon:
 
     def _handle_dialpad_key(self, code: int, value: int) -> None:
         """A dialpad button. Supports press (1), release (0), long_press, and Hold & Turn."""
+        if self._inputs_suspended():
+            return
         if value not in (0, 1):
             return
         name = device.dialpad_button_name(code)
@@ -1458,6 +1525,8 @@ class Daemon:
 
     def _handle_rotation(self, code: int, value: int) -> None:
         """Rotation from either rotary control: the big dial or the roller."""
+        if self._inputs_suspended():
+            return
         if self.active is None:
             return
 
@@ -1692,6 +1761,10 @@ class Daemon:
         self._flush_macro_queue()
 
     def _flush_macro_queue(self) -> None:
+        if self._inputs_suspended():
+            if self._macro_queue:
+                self._macro_queue.clear()
+            return
         if not self._macro_queue:
             return
         now = time.monotonic()
@@ -1945,6 +2018,9 @@ class Daemon:
         return True
 
     def _run_action(self, action: str) -> bool:
+        if self._inputs_suspended():
+            log.debug("action %s suppressed: session locked or unverifiable", action)
+            return False
         if action == "page:next":
             return bool(self._set_page("next").get("ok"))
         if action == "page:prev":
@@ -2080,6 +2156,9 @@ class Daemon:
         return None
 
     def _run_binding(self, binding: Binding, what: str = "") -> None:
+        if self._inputs_suspended():
+            log.debug("%s: suppressed while session is locked or unverifiable", what)
+            return
         if binding is None or binding.is_empty:
             if what:
                 log.debug("%s: no binding", what)
@@ -2942,6 +3021,7 @@ class Daemon:
         self._open_control_socket()
         self._connect_hyprland()
         self._connect_devices()
+        self._check_session_lock()
         self._poll_live_states(force=True)
         self._write_status()
 

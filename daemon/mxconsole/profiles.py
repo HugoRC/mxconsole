@@ -25,6 +25,7 @@ import json
 import os
 import re
 import tarfile
+import tempfile
 import time
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -1406,17 +1407,35 @@ def load_profiles(directories: Iterable[str]) -> List[Profile]:
     return [by_id[pid] for pid in order]
 
 
+def _write_private_atomic(dst: str, data: bytes, *, prefix: str) -> None:
+    """Write ``data`` into a private, exclusively created temp file and atomically replace ``dst``."""
+    directory = os.path.dirname(os.path.abspath(dst))
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    if os.path.islink(dst):
+        raise ProfileError(f"refusing to overwrite symlink: {dst}")
+    fd, tmp_path = tempfile.mkstemp(prefix=prefix, dir=directory)
+    try:
+        os.chmod(tmp_path, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+        os.replace(tmp_path, dst)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
 def save_profile(profile: Profile, user_dir: str) -> str:
-    """Persist ``profile`` to ``user_dir/<id>.json`` atomically."""
-    os.makedirs(user_dir, exist_ok=True)
+    """Persist ``profile`` to ``user_dir/<id>.json`` atomically in a private temp file."""
+    os.makedirs(user_dir, mode=0o700, exist_ok=True)
     safe_id = _SLUG_RE.sub("-", profile.id.lower()).strip("-") or "profile"
     path = os.path.join(user_dir, f"{safe_id}.json")
-    tmp = path + ".tmp"
     payload = profile.to_json()
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
-    os.replace(tmp, path)
+    raw = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    _write_private_atomic(path, raw, prefix=".mxconsole-prof-")
     return path
 
 
@@ -1838,34 +1857,73 @@ def export_profile_pack(
     }
 
 
+_PACK_MAX_ENTRIES = 256
+_PACK_MAX_MEMBER_BYTES = 2 * 1024 * 1024
+_PACK_MAX_TOTAL_BYTES = 16 * 1024 * 1024
+_PACK_MAX_PROFILES = 64
+_PACK_MAX_ICONS = 128
+
+
 def import_profile_pack(
     archive_path: str,
     *,
     user_dir: str,
     icons_dir: str,
 ) -> Dict[str, Any]:
-    """Validate and unpack a ``.tar.gz`` Profile Pack into ``user_dir`` and ``icons_dir``."""
+    """Validate and unpack a ``.tar.gz`` Profile Pack into ``user_dir`` and ``icons_dir``.
+
+    Bounds total archive entries, per-member size, total expanded bytes, and
+    profile/icon counts, and stages all writes into private, exclusively
+    created temporary files before atomic replacement.
+    """
     if not os.path.isfile(archive_path):
         raise ProfileError(f"backup file not found: {archive_path}")
 
     staged_profiles: List[Profile] = []
     staged_icons: List[Tuple[str, bytes]] = []
+    seen_entries = 0
+    total_bytes = 0
 
     try:
         with tarfile.open(archive_path, "r:*") as tar:
-            for member in tar.getmembers():
+            while True:
+                member = tar.next()
+                if member is None:
+                    break
+                seen_entries += 1
+                if seen_entries > _PACK_MAX_ENTRIES:
+                    raise ProfileError(
+                        f"profile pack exceeds maximum entry count ({_PACK_MAX_ENTRIES})"
+                    )
+                if member.issym() or member.islnk():
+                    raise ProfileError(f"unsafe link in archive: {member.name!r}")
                 if not member.isfile():
                     continue
                 norm = os.path.normpath(member.name).lstrip("/")
                 if ".." in norm.split("/") or norm.startswith("/"):
                     raise ProfileError(f"unsafe path in archive: {member.name!r}")
-                if member.size > 8 * 1024 * 1024:
+                if member.size < 0 or member.size > _PACK_MAX_MEMBER_BYTES:
                     raise ProfileError(f"member too large in archive: {member.name!r}")
+                if total_bytes + member.size > _PACK_MAX_TOTAL_BYTES:
+                    raise ProfileError(
+                        f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
+                    )
                 fobj = tar.extractfile(member)
                 if fobj is None:
                     continue
-                data = fobj.read()
+                data = fobj.read(_PACK_MAX_MEMBER_BYTES + 1)
+                if len(data) > _PACK_MAX_MEMBER_BYTES:
+                    raise ProfileError(f"member too large in archive: {member.name!r}")
+                total_bytes += len(data)
+                if total_bytes > _PACK_MAX_TOTAL_BYTES:
+                    raise ProfileError(
+                        f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
+                    )
                 if norm.startswith("profiles/") and norm.endswith(".json"):
+                    if len(staged_profiles) >= _PACK_MAX_PROFILES:
+                        raise ProfileError(
+                            f"profile pack exceeds maximum profile count ({_PACK_MAX_PROFILES})"
+                        )
                     raw = json.loads(data.decode("utf-8"))
                     prof = _profile_from(raw, builtin=False, source=norm)
                     staged_profiles.append(prof)
@@ -1873,6 +1931,10 @@ def import_profile_pack(
                     bname = os.path.basename(norm)
                     ext = os.path.splitext(bname)[1].lower()
                     if bname and ext in (".png", ".svg", ".jpg", ".jpeg", ".webp"):
+                        if len(staged_icons) >= _PACK_MAX_ICONS:
+                            raise ProfileError(
+                                f"profile pack exceeds maximum icon count ({_PACK_MAX_ICONS})"
+                            )
                         staged_icons.append((bname, data))
     except (tarfile.TarError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProfileError(f"invalid profile pack {archive_path}: {exc}") from exc
@@ -1880,15 +1942,12 @@ def import_profile_pack(
     if not staged_profiles:
         raise ProfileError(f"no valid profiles found in {archive_path}")
 
-    os.makedirs(user_dir, exist_ok=True)
-    os.makedirs(icons_dir, exist_ok=True)
+    os.makedirs(user_dir, mode=0o700, exist_ok=True)
+    os.makedirs(icons_dir, mode=0o700, exist_ok=True)
 
     for bname, data in staged_icons:
         dst = os.path.join(icons_dir, bname)
-        tmp = dst + ".tmp"
-        with open(tmp, "wb") as handle:
-            handle.write(data)
-        os.replace(tmp, dst)
+        _write_private_atomic(dst, data, prefix=".mxconsole-icon-")
 
     imported_ids: List[str] = []
     for prof in staged_profiles:
