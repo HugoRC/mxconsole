@@ -65,34 +65,88 @@ verify_owned_dir() {
 }
 
 STAGE_ROOT=""
+STAGE_PLUGIN=""
+TX_COMMITTED=0
+TX_DSTS=()
+TX_BACKUPS=()
+
+rollback_transaction() {
+  local i dst bak
+  for (( i=${#TX_DSTS[@]}-1; i>=0; i-- )); do
+    dst="${TX_DSTS[$i]}"
+    bak="${TX_BACKUPS[$i]}"
+    rm -rf "$dst" 2>/dev/null || true
+    if [[ -n "$bak" && -e "$bak" ]]; then
+      mv "$bak" "$dst" 2>/dev/null || true
+    fi
+  done
+}
+
+commit_transaction() {
+  TX_COMMITTED=1
+  local bak
+  for bak in "${TX_BACKUPS[@]}"; do
+    if [[ -n "$bak" && -e "$bak" ]]; then
+      rm -rf "$bak"
+    fi
+  done
+  TX_DSTS=()
+  TX_BACKUPS=()
+}
+
 cleanup_staging() {
-  if [[ -n "$STAGE_ROOT" && -d "$STAGE_ROOT" ]]; then
+  if (( TX_COMMITTED == 0 && ${#TX_DSTS[@]} > 0 )); then
+    warn "installation interrupted before completion; rolling back previous components"
+    rollback_transaction
+  fi
+  if [[ -n "${STAGE_ROOT:-}" && -d "$STAGE_ROOT" ]]; then
     rm -rf "$STAGE_ROOT"
+  fi
+  if [[ -n "${STAGE_PLUGIN:-}" && -d "$STAGE_PLUGIN" ]]; then
+    rm -rf "$STAGE_PLUGIN"
   fi
 }
 trap cleanup_staging EXIT
 
-# Atomically replace $dst with staged directory $src (both on the same parent
-# filesystem), restoring the previous copy if anything fails mid-swap.
-swap_dir() {
+# Atomically move a staged file or directory $src into $dst, preserving any
+# previous copy in TX_BACKUPS until commit_transaction() succeeds for ALL
+# components. If any later activation step fails, cleanup_staging() rolls back
+# every swapped component in reverse order.
+swap_path() {
   local src="$1"
   local dst="$2"
-  local backup=""
-  verify_owned_dir "$dst"
-  if [[ -d "$dst" ]]; then
-    backup="$(mktemp -d "$(dirname "$dst")/.prev.XXXXXX")"
-    rmdir "$backup"
+  local parent backup=""
+  parent="$(dirname "$dst")"
+  verify_owned_dir "$parent"
+  if [[ -L "$dst" ]]; then
+    die "refusing to overwrite symlink: $dst"
+  fi
+  if [[ -e "$dst" ]]; then
+    [[ -O "$dst" ]] || die "refusing to modify path not owned by $(id -un): $dst"
+    backup="$(mktemp -u "$parent/.prev.$(basename "$dst").XXXXXX")"
     mv "$dst" "$backup"
   fi
   if ! mv "$src" "$dst"; then
-    if [[ -n "$backup" && -d "$backup" ]]; then
+    if [[ -n "$backup" && -e "$backup" ]]; then
       mv "$backup" "$dst" || true
     fi
-    die "failed to activate staged directory: $dst"
+    die "failed to activate staged path: $dst"
   fi
-  if [[ -n "$backup" && -d "$backup" ]]; then
-    rm -rf "$backup"
-  fi
+  TX_DSTS+=("$dst")
+  TX_BACKUPS+=("$backup")
+}
+
+install_tx_file() {
+  local mode="$1"
+  local src="$2"
+  local dst="$3"
+  local parent tmp
+  parent="$(dirname "$dst")"
+  verify_owned_dir "$parent"
+  mkdir -p "$parent"
+  tmp="$(mktemp "$parent/.stage.$(basename "$dst").XXXXXX")"
+  install -m "$mode" "$src" "$tmp"
+  swap_path "$tmp" "$dst"
 }
 
 # ------------------------------------------------------------------- daemon
@@ -130,15 +184,6 @@ mkdir -p "$PLUGINS_ROOT"
 
 STAGE_PLUGIN="$(mktemp -d "$PLUGINS_ROOT/.stage-${PLUGIN_ID}.XXXXXX")"
 chmod 0700 "$STAGE_PLUGIN"
-# Ensure plugin staging is also cleaned up on exit.
-cleanup_staging() {
-  if [[ -n "${STAGE_ROOT:-}" && -d "$STAGE_ROOT" ]]; then
-    rm -rf "$STAGE_ROOT"
-  fi
-  if [[ -n "${STAGE_PLUGIN:-}" && -d "$STAGE_PLUGIN" ]]; then
-    rm -rf "$STAGE_PLUGIN"
-  fi
-}
 
 install -m 0644 "$REPO/manifest.json" "$STAGE_PLUGIN/manifest.json"
 install -m 0644 "$REPO/BarWidget.qml" "$STAGE_PLUGIN/BarWidget.qml"
@@ -158,34 +203,39 @@ else
   warn "omarchy-plugin-validate not found; skipping plugin schema validation"
 fi
 
-# Everything staged and validated cleanly — now swap into active locations.
+# Everything staged and validated cleanly — activate all components inside one
+# transaction; previous copies are kept until every swap completes cleanly.
 say "installing the daemon into $LIB_DIR"
-swap_dir "$STAGE_ROOT/mxconsole" "$LIB_DIR/mxconsole"
-swap_dir "$STAGE_ROOT/profiles" "$LIB_DIR/profiles"
+swap_path "$STAGE_ROOT/mxconsole" "$LIB_DIR/mxconsole"
+swap_path "$STAGE_ROOT/profiles" "$LIB_DIR/profiles"
 
 # The entry points import from the copy under ~/.local/lib; they add that
 # parent to sys.path themselves, so no PYTHONPATH is needed.
-install -m 0755 "$REPO/daemon/bin/mxconsole-daemon" "$BIN_DIR/mxconsole-daemon"
-install -m 0755 "$REPO/daemon/bin/mxcc" "$BIN_DIR/mxcc"
+install_tx_file 0755 "$REPO/daemon/bin/mxconsole-daemon" "$BIN_DIR/mxconsole-daemon"
+install_tx_file 0755 "$REPO/daemon/bin/mxcc" "$BIN_DIR/mxcc"
 
 say "installing the systemd user unit"
 verify_owned_dir "$HOME/.config/systemd/user"
 mkdir -p "$HOME/.config/systemd/user"
-install -m 0644 "$REPO/systemd/mxconsole.service" "$HOME/.config/systemd/user/mxconsole.service"
-systemctl --user daemon-reload
+install_tx_file 0644 "$REPO/systemd/mxconsole.service" "$HOME/.config/systemd/user/mxconsole.service"
 
 say "installing the shell plugin into $PLUGIN_DIR"
 chmod 0755 "$STAGE_PLUGIN"
-swap_dir "$STAGE_PLUGIN" "$PLUGIN_DIR"
+swap_path "$STAGE_PLUGIN" "$PLUGIN_DIR"
 
 # ------------------------------------------------------------------ theme hook
 
 if [[ -f "$REPO/hooks/theme-set-mxconsole" ]]; then
   say "installing Omarchy theme-set hook"
   HOOK_DIR="$HOME/.config/omarchy/hooks/theme-set.d"
+  verify_owned_dir "$HOOK_DIR"
   mkdir -p "$HOOK_DIR"
-  install -m 0755 "$REPO/hooks/theme-set-mxconsole" "$HOOK_DIR/mxconsole"
+  install_tx_file 0755 "$REPO/hooks/theme-set-mxconsole" "$HOOK_DIR/mxconsole"
 fi
+
+# All component swaps succeeded — commit transaction and remove .prev backups.
+commit_transaction
+systemctl --user daemon-reload
 
 # --------------------------------------------------------------------- udev
 

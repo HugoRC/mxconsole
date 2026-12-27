@@ -969,6 +969,21 @@ class LogiParityProtocolAndProfileTests(unittest.TestCase):
             with self.assertRaises(ProfileError):
                 prof_mod.import_profile_pack(sym_tar, user_dir=u_dst, icons_dir=i_dst)
 
+            # 3b) Oversized PAX extended metadata / gzip stream bomb must be rejected
+            #     at the decompressed stream layer BEFORE tarfile finishes reading it
+            import gzip
+            pax_tar = os.path.join(src_dir, "pax_bomb.tar.gz")
+            with tarfile.open(pax_tar, "w:gz", format=tarfile.PAX_FORMAT) as tar:
+                ti = tarfile.TarInfo("profiles/bomb.json")
+                ti.pax_headers = {"comment": "A" * (128 * 1024)}
+                raw = b'{"id":"bomb","keys":{}}'
+                ti.size = len(raw)
+                tar.addfile(ti, io.BytesIO(raw))
+            with mock.patch.object(prof_mod, "_PACK_MAX_STREAM_BYTES", 32 * 1024):
+                with self.assertRaises(ProfileError) as ctx:
+                    prof_mod.import_profile_pack(pax_tar, user_dir=u_dst, icons_dir=i_dst)
+                self.assertIn("expanded stream size", str(ctx.exception))
+
             # 4) Valid import writes private 0600 files and leaves no leftover temp files
             good_tar = os.path.join(src_dir, "good.tar.gz")
             with tarfile.open(good_tar, "w:gz") as tar:

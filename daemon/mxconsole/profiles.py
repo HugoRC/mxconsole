@@ -19,9 +19,12 @@ executing an action lives in :mod:`mxconsole.actions` and :mod:`mxconsole.daemon
 
 from __future__ import annotations
 
+import bz2
 import dataclasses
+import gzip
 import io
 import json
+import lzma
 import os
 import re
 import tarfile
@@ -1860,10 +1863,54 @@ def export_profile_pack(
 
 
 _PACK_MAX_ENTRIES = 256
+_PACK_MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
+_PACK_MAX_STREAM_BYTES = 20 * 1024 * 1024
 _PACK_MAX_MEMBER_BYTES = 2 * 1024 * 1024
 _PACK_MAX_TOTAL_BYTES = 16 * 1024 * 1024
 _PACK_MAX_PROFILES = 64
 _PACK_MAX_ICONS = 128
+
+
+class _BoundedStream:
+    """File-like reader enforcing a hard upper bound on total bytes read.
+
+    Sits directly underneath ``tarfile.open(..., mode="r|")`` so every byte
+    decompressed from the archive — including PAX extended headers, GNU
+    longnames, tar metadata blocks, padding, and payloads — is accounted for
+    *before* ``tarfile`` can parse or buffer it.
+    """
+
+    def __init__(self, raw, max_bytes: int) -> None:
+        self._raw = raw
+        self._max_bytes = max_bytes
+        self.bytes_read = 0
+
+    def read(self, size: int = -1) -> bytes:
+        remaining = self._max_bytes - self.bytes_read
+        if size is None or size < 0 or size > remaining + 1:
+            to_read = remaining + 1
+        else:
+            to_read = size
+        chunk = self._raw.read(to_read)
+        self.bytes_read += len(chunk)
+        if self.bytes_read > self._max_bytes:
+            raise ProfileError(
+                f"profile pack exceeds maximum expanded stream size ({self._max_bytes} bytes)"
+            )
+        return chunk
+
+
+def _open_decompressed_pack(archive_path: str):
+    """Open ``archive_path`` as a decompressed binary stream based on magic bytes."""
+    with open(archive_path, "rb") as probe:
+        magic = probe.read(6)
+    if magic.startswith(b"\x1f\x8b"):
+        return gzip.open(archive_path, "rb")
+    if magic.startswith(b"BZh"):
+        return bz2.open(archive_path, "rb")
+    if magic.startswith(b"\xfd7zXZ\x00"):
+        return lzma.open(archive_path, "rb")
+    return open(archive_path, "rb")
 
 
 def import_profile_pack(
@@ -1874,12 +1921,17 @@ def import_profile_pack(
 ) -> Dict[str, Any]:
     """Validate and unpack a ``.tar.gz`` Profile Pack into ``user_dir`` and ``icons_dir``.
 
-    Bounds total archive entries, per-member size, total expanded bytes, and
-    profile/icon counts, and stages all writes into private, exclusively
-    created temporary files before atomic replacement.
+    Enforces a hard byte budget on the underlying decompressed stream *before*
+    tar header/PAX metadata parsing, bounds total archive entries, per-member
+    size, total expanded bytes, and profile/icon counts, and stages all writes
+    into private, exclusively created temporary files before atomic replacement.
     """
     if not os.path.isfile(archive_path):
         raise ProfileError(f"backup file not found: {archive_path}")
+    if os.path.getsize(archive_path) > _PACK_MAX_ARCHIVE_BYTES:
+        raise ProfileError(
+            f"profile pack archive exceeds maximum compressed size ({_PACK_MAX_ARCHIVE_BYTES} bytes)"
+        )
 
     staged_profiles: List[Profile] = []
     staged_icons: List[Tuple[str, bytes]] = []
@@ -1887,58 +1939,57 @@ def import_profile_pack(
     total_bytes = 0
 
     try:
-        with tarfile.open(archive_path, "r:*") as tar:
-            while True:
-                member = tar.next()
-                if member is None:
-                    break
-                seen_entries += 1
-                if seen_entries > _PACK_MAX_ENTRIES:
-                    raise ProfileError(
-                        f"profile pack exceeds maximum entry count ({_PACK_MAX_ENTRIES})"
-                    )
-                if member.issym() or member.islnk():
-                    raise ProfileError(f"unsafe link in archive: {member.name!r}")
-                if not member.isfile():
-                    continue
-                norm = os.path.normpath(member.name).lstrip("/")
-                if ".." in norm.split("/") or norm.startswith("/"):
-                    raise ProfileError(f"unsafe path in archive: {member.name!r}")
-                if member.size < 0 or member.size > _PACK_MAX_MEMBER_BYTES:
-                    raise ProfileError(f"member too large in archive: {member.name!r}")
-                if total_bytes + member.size > _PACK_MAX_TOTAL_BYTES:
-                    raise ProfileError(
-                        f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
-                    )
-                fobj = tar.extractfile(member)
-                if fobj is None:
-                    continue
-                data = fobj.read(_PACK_MAX_MEMBER_BYTES + 1)
-                if len(data) > _PACK_MAX_MEMBER_BYTES:
-                    raise ProfileError(f"member too large in archive: {member.name!r}")
-                total_bytes += len(data)
-                if total_bytes > _PACK_MAX_TOTAL_BYTES:
-                    raise ProfileError(
-                        f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
-                    )
-                if norm.startswith("profiles/") and norm.endswith(".json"):
-                    if len(staged_profiles) >= _PACK_MAX_PROFILES:
+        with _open_decompressed_pack(archive_path) as raw_stream:
+            bounded = _BoundedStream(raw_stream, _PACK_MAX_STREAM_BYTES)
+            with tarfile.open(fileobj=bounded, mode="r|") as tar:
+                for member in tar:
+                    seen_entries += 1
+                    if seen_entries > _PACK_MAX_ENTRIES:
                         raise ProfileError(
-                            f"profile pack exceeds maximum profile count ({_PACK_MAX_PROFILES})"
+                            f"profile pack exceeds maximum entry count ({_PACK_MAX_ENTRIES})"
                         )
-                    raw = json.loads(data.decode("utf-8"))
-                    prof = _profile_from(raw, builtin=False, source=norm)
-                    staged_profiles.append(prof)
-                elif norm.startswith("icons/"):
-                    bname = os.path.basename(norm)
-                    ext = os.path.splitext(bname)[1].lower()
-                    if bname and ext in (".png", ".svg", ".jpg", ".jpeg", ".webp"):
-                        if len(staged_icons) >= _PACK_MAX_ICONS:
+                    if member.issym() or member.islnk():
+                        raise ProfileError(f"unsafe link in archive: {member.name!r}")
+                    if not member.isfile():
+                        continue
+                    norm = os.path.normpath(member.name).lstrip("/")
+                    if ".." in norm.split("/") or norm.startswith("/"):
+                        raise ProfileError(f"unsafe path in archive: {member.name!r}")
+                    if member.size < 0 or member.size > _PACK_MAX_MEMBER_BYTES:
+                        raise ProfileError(f"member too large in archive: {member.name!r}")
+                    if total_bytes + member.size > _PACK_MAX_TOTAL_BYTES:
+                        raise ProfileError(
+                            f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
+                        )
+                    fobj = tar.extractfile(member)
+                    if fobj is None:
+                        continue
+                    data = fobj.read(_PACK_MAX_MEMBER_BYTES + 1)
+                    if len(data) > _PACK_MAX_MEMBER_BYTES:
+                        raise ProfileError(f"member too large in archive: {member.name!r}")
+                    total_bytes += len(data)
+                    if total_bytes > _PACK_MAX_TOTAL_BYTES:
+                        raise ProfileError(
+                            f"profile pack exceeds maximum expanded size ({_PACK_MAX_TOTAL_BYTES} bytes)"
+                        )
+                    if norm.startswith("profiles/") and norm.endswith(".json"):
+                        if len(staged_profiles) >= _PACK_MAX_PROFILES:
                             raise ProfileError(
-                                f"profile pack exceeds maximum icon count ({_PACK_MAX_ICONS})"
+                                f"profile pack exceeds maximum profile count ({_PACK_MAX_PROFILES})"
                             )
-                        staged_icons.append((bname, data))
-    except (tarfile.TarError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        raw = json.loads(data.decode("utf-8"))
+                        prof = _profile_from(raw, builtin=False, source=norm)
+                        staged_profiles.append(prof)
+                    elif norm.startswith("icons/"):
+                        bname = os.path.basename(norm)
+                        ext = os.path.splitext(bname)[1].lower()
+                        if bname and ext in (".png", ".svg", ".jpg", ".jpeg", ".webp"):
+                            if len(staged_icons) >= _PACK_MAX_ICONS:
+                                raise ProfileError(
+                                    f"profile pack exceeds maximum icon count ({_PACK_MAX_ICONS})"
+                                )
+                            staged_icons.append((bname, data))
+    except (tarfile.TarError, OSError, EOFError, lzma.LZMAError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProfileError(f"invalid profile pack {archive_path}: {exc}") from exc
 
     if not staged_profiles:
