@@ -67,14 +67,17 @@ verify_owned_dir() {
 STAGE_ROOT=""
 STAGE_PLUGIN=""
 TX_COMMITTED=0
-TX_DSTS=()
-TX_BACKUPS=()
+TX_SEP=$'\x1f'
+TX_ENTRIES=()
 
 rollback_transaction() {
-  local i dst bak
-  for (( i=${#TX_DSTS[@]}-1; i>=0; i-- )); do
-    dst="${TX_DSTS[$i]}"
-    bak="${TX_BACKUPS[$i]}"
+  local i entry dst bak
+  for (( i=${#TX_ENTRIES[@]}-1; i>=0; i-- )); do
+    entry="${TX_ENTRIES[$i]:-}"
+    [[ -n "$entry" && "$entry" == *"$TX_SEP"* ]] || continue
+    dst="${entry%%"$TX_SEP"*}"
+    bak="${entry#*"$TX_SEP"}"
+    [[ -n "$dst" ]] || continue
     if [[ -n "$bak" ]]; then
       # Only replace $dst if the backup was actually moved aside; if the
       # first mv never happened, leave the original $dst intact.
@@ -91,18 +94,19 @@ rollback_transaction() {
 
 commit_transaction() {
   TX_COMMITTED=1
-  local bak
-  for bak in "${TX_BACKUPS[@]}"; do
+  local entry bak
+  for entry in "${TX_ENTRIES[@]}"; do
+    [[ "$entry" == *"$TX_SEP"* ]] || continue
+    bak="${entry#*"$TX_SEP"}"
     if [[ -n "$bak" && -e "$bak" ]]; then
       rm -rf "$bak"
     fi
   done
-  TX_DSTS=()
-  TX_BACKUPS=()
+  TX_ENTRIES=()
 }
 
 cleanup_staging() {
-  if (( TX_COMMITTED == 0 && ${#TX_DSTS[@]} > 0 )); then
+  if (( TX_COMMITTED == 0 && ${#TX_ENTRIES[@]} > 0 )); then
     warn "installation interrupted before completion; rolling back previous components"
     rollback_transaction
   fi
@@ -118,9 +122,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # Atomically move a staged file or directory $src into $dst, recording the
-# rollback entry *before* moving the existing component aside so an exit or
-# signal between moves still restores $dst. Previous backups are kept in
-# TX_BACKUPS until every swap AND systemd daemon-reload succeed.
+# destination+backup pair in a single array append *before* moving the existing
+# component aside so an exit or signal never sees a half-registered entry.
 swap_path() {
   local src="$1"
   local dst="$2"
@@ -134,9 +137,8 @@ swap_path() {
     [[ -O "$dst" ]] || die "refusing to modify path not owned by $(id -un): $dst"
     backup="$(mktemp -u "$parent/.prev.$(basename "$dst").XXXXXX")"
   fi
-  # Register before touching $dst so EXIT/INT/TERM rollback always covers it.
-  TX_DSTS+=("$dst")
-  TX_BACKUPS+=("$backup")
+  # Single atomic append so set -u can never observe a mismatched pair.
+  TX_ENTRIES+=("${dst}${TX_SEP}${backup}")
   if [[ -n "$backup" ]]; then
     mv "$dst" "$backup"
   fi
