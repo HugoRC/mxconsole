@@ -32,6 +32,36 @@
         "8": { "label": "Historial", "icon": "clipboard", "shortcut": "ctrl+h" },
         "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
       }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": { "label": "Anterior", "icon": "previous", "command": ["omarchy-shell", "-q", "media", "previous"] },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": ["omarchy-shell", "-q", "media", "playPause"]
+        },
+        "3": { "label": "Siguiente", "icon": "next", "command": ["omarchy-shell", "-q", "media", "next"] },
+        "4": { "label": "Vol -", "icon": "volume_down", "command": ["omarchy-audio-output-volume", "lower"] },
+        "5": { "label": "Volumen", "icon": "volume", "color": "green", "widget": "volume" },
+        "6": { "label": "Vol +", "icon": "volume_up", "command": ["omarchy-audio-output-volume", "raise"] },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": ["omarchy-audio-output-volume", "mute-toggle"]
+        },
+        "8": { "label": "Audio Out", "icon": "audio_out", "color": "cyan", "command": ["omarchy-audio-output-switch"] },
+        "9": { "label": "Reproductor", "icon": "spotify", "color": "green", "command": ["omarchy-shell", "-q", "media", "sourceSwitch"] }
+      }
     }
   ],
   "ring": [

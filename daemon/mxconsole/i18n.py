@@ -223,6 +223,7 @@ _ES_TO_EN: Dict[str, str] = {
     "Más grande": "Larger",
     "Más peq.": "Smaller",
     "Máscaras": "Masks",
+    "Música": "Music",
     "Música Web": "Web Music",
     "Navegación": "Navigation",
     "Navegador": "Browser",

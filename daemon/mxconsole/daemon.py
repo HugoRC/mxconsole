@@ -440,7 +440,42 @@ class Daemon:
                 return bname, bnd
         return None
 
+    def _global_media_ring_slice(self) -> Binding:
+        """Built-in Music/MPRIS sub-ring so background players (Spotify, etc.)
+        are always controllable from any app without switching windows."""
+        return Binding(
+            label="Música",
+            icon="spotify",
+            color="green",
+            submenu=(
+                Binding(label="Play/Pausa", icon="play_pause", color="accent", command=("omarchy-shell", "-q", "media", "playPause")),
+                Binding(label="Siguiente", icon="next", color="green", command=("omarchy-shell", "-q", "media", "next")),
+                Binding(label="Anterior", icon="previous", color="cyan", command=("omarchy-shell", "-q", "media", "previous")),
+                Binding(label="Reproductor", icon="spotify", color="purple", command=("omarchy-shell", "-q", "media", "sourceSwitch")),
+                Binding(label="Silencio", icon="mute", color="yellow", command=("omarchy-audio-output-volume", "mute-toggle")),
+                Binding(label="Audio Out", icon="audio_out", color="blue", command=("omarchy-audio-output-switch",)),
+            ),
+        )
+
     def _root_ring_items(self) -> Tuple[Binding, ...]:
+        if self.active and self.active.ring:
+            items = self.active.ring
+            if (
+                self.active.id not in ("default", "music-web")
+                and len(items) < 8
+                and not any(
+                    b.label.lower() in ("música", "musica", "music", "media") and b.submenu
+                    for b in items
+                )
+            ):
+                return (*items, self._global_media_ring_slice())
+            return items
+        default_prof = next((p for p in self.profiles if p.id == "default"), None)
+        if default_prof and default_prof.ring:
+            return default_prof.ring
+        return ()
+
+    def _saved_root_ring_items(self) -> Tuple[Binding, ...]:
         if self.active and self.active.ring:
             return self.active.ring
         default_prof = next((p for p in self.profiles if p.id == "default"), None)
@@ -2411,7 +2446,7 @@ class Daemon:
         )
 
         ring_items = self._active_ring_items()
-        root_ring_items = self._root_ring_items()
+        root_ring_items = self._saved_root_ring_items()
         ring_meta = {
             "open": self._ring_open,
             "x": self._ring_x,
