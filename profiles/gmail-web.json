@@ -2,8 +2,20 @@
   "id": "gmail-web",
   "name": "Gmail / Correo",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": ["Gmail", "Recibidos (", "Inbox (", "Proton Mail"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      "Gmail",
+      "Recibidos (",
+      "Inbox (",
+      "Proton Mail"
+    ]
   },
   "pages": [
     {
@@ -14,52 +26,213 @@
           "icon": "select",
           "color": "accent",
           "shortcut": "x",
-          "long_press": { "label": "Abrir", "shortcut": "enter" }
+          "long_press": {
+            "label": "Abrir",
+            "shortcut": "enter"
+          }
         },
         "2": {
           "label": "Abrir",
           "icon": "popout",
           "color": "cyan",
           "shortcut": "enter",
-          "long_press": { "label": "Volver", "shortcut": "u" }
+          "long_press": {
+            "label": "Volver",
+            "shortcut": "u"
+          }
         },
-        "3": { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
-        "4": { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "numbersign" },
+        "3": {
+          "label": "Archivar",
+          "icon": "pick",
+          "color": "green",
+          "shortcut": "e"
+        },
+        "4": {
+          "label": "Borrar",
+          "icon": "delete",
+          "color": "red",
+          "shortcut": "numbersign"
+        },
         "5": {
           "label": "No leído",
           "icon": "info",
           "color": "orange",
           "shortcut": "shift+u",
-          "long_press": { "label": "Leído", "shortcut": "shift+i" }
+          "long_press": {
+            "label": "Leído",
+            "shortcut": "shift+i"
+          }
         },
-        "6": { "label": "Destacar", "icon": "star", "color": "yellow", "shortcut": "s" },
+        "6": {
+          "label": "Destacar",
+          "icon": "star",
+          "color": "yellow",
+          "shortcut": "s"
+        },
         "7": {
           "label": "Responder",
           "icon": "back",
           "color": "blue",
           "shortcut": "r",
-          "long_press": { "label": "Resp. Todos", "shortcut": "a" }
+          "long_press": {
+            "label": "Resp. Todos",
+            "shortcut": "a"
+          }
         },
         "8": {
           "label": "Redactar",
           "icon": "plus",
           "color": "accent",
           "shortcut": "c",
-          "long_press": { "label": "Buscar", "shortcut": "slash" }
+          "long_press": {
+            "label": "Buscar",
+            "shortcut": "slash"
+          }
         },
-        "9": { "label": "Dictar", "icon": "mic", "color": "purple", "widget": "superwhisper" }
+        "9": {
+          "label": "Dictar",
+          "icon": "mic",
+          "color": "purple",
+          "widget": "superwhisper"
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
+          ]
+        }
       }
     }
   ],
   "ring": [
-    { "label": "Selec.", "icon": "select", "color": "accent", "shortcut": "x" },
-    { "label": "Abrir", "icon": "popout", "color": "cyan", "shortcut": "enter" },
-    { "label": "Volver", "icon": "back", "color": "blue", "shortcut": "u" },
-    { "label": "Archivar", "icon": "pick", "color": "green", "shortcut": "e" },
-    { "label": "Borrar", "icon": "delete", "color": "red", "shortcut": "numbersign" },
-    { "label": "Redactar", "icon": "plus", "color": "yellow", "shortcut": "c" },
-    { "label": "Responder", "icon": "editor", "color": "orange", "shortcut": "r" },
-    { "label": "Dictar", "icon": "mic", "color": "purple", "command": ["superwhisper", "record"] }
+    {
+      "label": "Selec.",
+      "icon": "select",
+      "color": "accent",
+      "shortcut": "x"
+    },
+    {
+      "label": "Abrir",
+      "icon": "popout",
+      "color": "cyan",
+      "shortcut": "enter"
+    },
+    {
+      "label": "Volver",
+      "icon": "back",
+      "color": "blue",
+      "shortcut": "u"
+    },
+    {
+      "label": "Archivar",
+      "icon": "pick",
+      "color": "green",
+      "shortcut": "e"
+    },
+    {
+      "label": "Borrar",
+      "icon": "delete",
+      "color": "red",
+      "shortcut": "numbersign"
+    },
+    {
+      "label": "Redactar",
+      "icon": "plus",
+      "color": "yellow",
+      "shortcut": "c"
+    },
+    {
+      "label": "Responder",
+      "icon": "editor",
+      "color": "orange",
+      "shortcut": "r"
+    }
   ],
   "dial_modes": [
     {
@@ -68,45 +241,96 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Selec.", "shortcut": "x" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Selec.",
+        "shortcut": "x"
+      }
     },
     {
       "id": "threads",
       "name": "Correos",
       "icon": "next",
       "step": 10,
-      "cw": { "label": "Sig. Correo", "shortcut": "j" },
-      "ccw": { "label": "Ant. Correo", "shortcut": "k" },
-      "press": { "label": "Abrir", "shortcut": "enter" }
+      "cw": {
+        "label": "Sig. Correo",
+        "shortcut": "j"
+      },
+      "ccw": {
+        "label": "Ant. Correo",
+        "shortcut": "k"
+      },
+      "press": {
+        "label": "Abrir",
+        "shortcut": "enter"
+      }
     },
     {
       "id": "volume",
       "name": "Volumen",
       "icon": "volume",
       "step": 10,
-      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
-      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+      "cw": {
+        "label": "Vol +",
+        "command": [
+          "omarchy-audio-output-volume",
+          "raise"
+        ]
+      },
+      "ccw": {
+        "label": "Vol -",
+        "command": [
+          "omarchy-audio-output-volume",
+          "lower"
+        ]
+      },
+      "press": {
+        "label": "Silencio",
+        "command": [
+          "omarchy-audio-output-volume",
+          "mute-toggle"
+        ]
+      }
     }
   ],
   "wheel": {
     "step": 1,
-    "cw": { "label": "Sig. Correo", "shortcut": "j" },
-    "ccw": { "label": "Ant. Correo", "shortcut": "k" }
+    "cw": {
+      "label": "Sig. Correo",
+      "shortcut": "j"
+    },
+    "ccw": {
+      "label": "Ant. Correo",
+      "shortcut": "k"
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Zoom",
         "step": 10,
-        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+        "cw": {
+          "label": "Zoom +",
+          "shortcut": "ctrl+plus"
+        },
+        "ccw": {
+          "label": "Zoom -",
+          "shortcut": "ctrl+minus"
+        }
       }
     },
     "top_right": {
@@ -114,9 +338,22 @@
       "icon": "select",
       "color": "accent",
       "shortcut": "x",
-      "long_press": { "label": "Abrir", "shortcut": "enter" }
+      "long_press": {
+        "label": "Abrir",
+        "shortcut": "enter"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }

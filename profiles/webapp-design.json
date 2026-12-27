@@ -2,32 +2,204 @@
   "id": "webapp-design",
   "name": "Diseño Web",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": ["Photopea", "Figma", "Excalidraw", "Canva"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      "Photopea",
+      "Figma",
+      "Excalidraw",
+      "Canva"
+    ]
   },
   "pages": [
     {
       "name": "Lienzo",
       "keys": {
-        "1": { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
-        "2": { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
-        "3": { "label": "Selección", "icon": "select", "color": "accent", "shortcut": "v" },
-        "4": { "label": "Mano", "icon": "hand", "color": "cyan", "shortcut": "h" },
-        "5": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "ctrl+minus" },
-        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "ctrl+plus" },
-        "7": { "label": "Agrupar", "icon": "panels", "color": "purple", "shortcut": "ctrl+g" },
-        "8": { "label": "Duplicar", "icon": "copy", "color": "green", "shortcut": "ctrl+d" },
-        "9": { "label": "Pantalla", "icon": "fullscreen", "shortcut": "F11" }
+        "1": {
+          "label": "Deshacer",
+          "icon": "undo",
+          "shortcut": "ctrl+z"
+        },
+        "2": {
+          "label": "Rehacer",
+          "icon": "redo",
+          "shortcut": "ctrl+shift+z"
+        },
+        "3": {
+          "label": "Selección",
+          "icon": "select",
+          "color": "accent",
+          "shortcut": "v"
+        },
+        "4": {
+          "label": "Mano",
+          "icon": "hand",
+          "color": "cyan",
+          "shortcut": "h"
+        },
+        "5": {
+          "label": "Zoom -",
+          "icon": "zoom_out",
+          "shortcut": "ctrl+minus"
+        },
+        "6": {
+          "label": "Zoom +",
+          "icon": "zoom_in",
+          "shortcut": "ctrl+plus"
+        },
+        "7": {
+          "label": "Agrupar",
+          "icon": "panels",
+          "color": "purple",
+          "shortcut": "ctrl+g"
+        },
+        "8": {
+          "label": "Duplicar",
+          "icon": "copy",
+          "color": "green",
+          "shortcut": "ctrl+d"
+        },
+        "9": {
+          "label": "Pantalla",
+          "icon": "fullscreen",
+          "shortcut": "F11"
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
+          ]
+        }
       }
     }
   ],
   "ring": [
-    { "label": "Deshacer", "icon": "undo", "shortcut": "ctrl+z" },
-    { "label": "Rehacer", "icon": "redo", "shortcut": "ctrl+shift+z" },
-    { "label": "Selección", "icon": "select", "color": "accent", "shortcut": "v" },
-    { "label": "Agrupar", "icon": "panels", "color": "purple", "shortcut": "ctrl+g" },
-    { "label": "Duplicar", "icon": "copy", "color": "green", "shortcut": "ctrl+d" },
-    { "label": "Pantalla", "icon": "fullscreen", "color": "cyan", "shortcut": "F11" }
+    {
+      "label": "Deshacer",
+      "icon": "undo",
+      "shortcut": "ctrl+z"
+    },
+    {
+      "label": "Rehacer",
+      "icon": "redo",
+      "shortcut": "ctrl+shift+z"
+    },
+    {
+      "label": "Selección",
+      "icon": "select",
+      "color": "accent",
+      "shortcut": "v"
+    },
+    {
+      "label": "Agrupar",
+      "icon": "panels",
+      "color": "purple",
+      "shortcut": "ctrl+g"
+    },
+    {
+      "label": "Duplicar",
+      "icon": "copy",
+      "color": "green",
+      "shortcut": "ctrl+d"
+    },
+    {
+      "label": "Pantalla",
+      "icon": "fullscreen",
+      "color": "cyan",
+      "shortcut": "F11"
+    }
   ],
   "dial_modes": [
     {
@@ -35,18 +207,36 @@
       "name": "Zoom",
       "icon": "zoom",
       "step": 10,
-      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
-      "press": { "label": "Ajustar", "shortcut": "shift+1" }
+      "cw": {
+        "label": "Zoom +",
+        "shortcut": "ctrl+plus"
+      },
+      "ccw": {
+        "label": "Zoom -",
+        "shortcut": "ctrl+minus"
+      },
+      "press": {
+        "label": "Ajustar",
+        "shortcut": "shift+1"
+      }
     },
     {
       "id": "brush",
       "name": "Pincel",
       "icon": "brush",
       "step": 8,
-      "cw": { "label": "Pincel +", "shortcut": "bracketright" },
-      "ccw": { "label": "Pincel -", "shortcut": "bracketleft" },
-      "press": { "label": "Selección", "shortcut": "v" }
+      "cw": {
+        "label": "Pincel +",
+        "shortcut": "bracketright"
+      },
+      "ccw": {
+        "label": "Pincel -",
+        "shortcut": "bracketleft"
+      },
+      "press": {
+        "label": "Selección",
+        "shortcut": "v"
+      }
     },
     {
       "id": "scroll",
@@ -54,35 +244,77 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Ajustar", "shortcut": "shift+1" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Ajustar",
+        "shortcut": "shift+1"
+      }
     },
     {
       "id": "volume",
       "name": "Volumen",
       "icon": "volume",
       "step": 10,
-      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
-      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+      "cw": {
+        "label": "Vol +",
+        "command": [
+          "omarchy-audio-output-volume",
+          "raise"
+        ]
+      },
+      "ccw": {
+        "label": "Vol -",
+        "command": [
+          "omarchy-audio-output-volume",
+          "lower"
+        ]
+      },
+      "press": {
+        "label": "Silencio",
+        "command": [
+          "omarchy-audio-output-volume",
+          "mute-toggle"
+        ]
+      }
     }
   ],
   "wheel": {
-    "cw": { "label": "Ajuste +", "action": "scroll:fine_up" },
-    "ccw": { "label": "Ajuste -", "action": "scroll:fine_down" }
+    "cw": {
+      "label": "Ajuste +",
+      "action": "scroll:fine_up"
+    },
+    "ccw": {
+      "label": "Ajuste -",
+      "action": "scroll:fine_down"
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Pincel",
         "step": 8,
-        "cw": { "label": "Pincel +", "shortcut": "bracketright" },
-        "ccw": { "label": "Pincel -", "shortcut": "bracketleft" }
+        "cw": {
+          "label": "Pincel +",
+          "shortcut": "bracketright"
+        },
+        "ccw": {
+          "label": "Pincel -",
+          "shortcut": "bracketleft"
+        }
       }
     },
     "top_right": {
@@ -90,9 +322,22 @@
       "icon": "select",
       "color": "accent",
       "shortcut": "v",
-      "long_press": { "label": "Mano", "shortcut": "h" }
+      "long_press": {
+        "label": "Mano",
+        "shortcut": "h"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }

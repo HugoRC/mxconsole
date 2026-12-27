@@ -2,32 +2,205 @@
   "id": "google-photos",
   "name": "Google Fotos",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": ["Google Fotos", "Google Photos", "Lightroom", "Flickr"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      "Google Fotos",
+      "Google Photos",
+      "Lightroom",
+      "Flickr"
+    ]
   },
   "pages": [
     {
       "name": "Galería Web",
       "keys": {
-        "1": { "label": "Anterior", "icon": "previous", "shortcut": "left" },
-        "2": { "label": "Siguiente", "icon": "next", "shortcut": "right" },
-        "3": { "label": "Editar", "icon": "adjust", "color": "accent", "shortcut": "e" },
-        "4": { "label": "Favorito", "icon": "star", "color": "yellow", "shortcut": "f" },
-        "5": { "label": "Info EXIF", "icon": "info", "color": "cyan", "shortcut": "i" },
-        "6": { "label": "Zoom +", "icon": "zoom_in", "shortcut": "plus" },
-        "7": { "label": "Zoom -", "icon": "zoom_out", "shortcut": "minus" },
-        "8": { "label": "Descargar", "icon": "download", "color": "green", "shortcut": "shift+d" },
-        "9": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" }
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "shortcut": "left"
+        },
+        "2": {
+          "label": "Siguiente",
+          "icon": "next",
+          "shortcut": "right"
+        },
+        "3": {
+          "label": "Editar",
+          "icon": "adjust",
+          "color": "accent",
+          "shortcut": "e"
+        },
+        "4": {
+          "label": "Favorito",
+          "icon": "star",
+          "color": "yellow",
+          "shortcut": "f"
+        },
+        "5": {
+          "label": "Info EXIF",
+          "icon": "info",
+          "color": "cyan",
+          "shortcut": "i"
+        },
+        "6": {
+          "label": "Zoom +",
+          "icon": "zoom_in",
+          "shortcut": "plus"
+        },
+        "7": {
+          "label": "Zoom -",
+          "icon": "zoom_out",
+          "shortcut": "minus"
+        },
+        "8": {
+          "label": "Descargar",
+          "icon": "download",
+          "color": "green",
+          "shortcut": "shift+d"
+        },
+        "9": {
+          "label": "Buscar",
+          "icon": "search",
+          "color": "blue",
+          "shortcut": "slash"
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
+          ]
+        }
       }
     }
   ],
   "ring": [
-    { "label": "Anterior", "icon": "previous", "shortcut": "left" },
-    { "label": "Siguiente", "icon": "next", "shortcut": "right" },
-    { "label": "Editar", "icon": "adjust", "color": "accent", "shortcut": "e" },
-    { "label": "Favorito", "icon": "star", "color": "yellow", "shortcut": "f" },
-    { "label": "Info EXIF", "icon": "info", "color": "cyan", "shortcut": "i" },
-    { "label": "Descargar", "icon": "download", "color": "green", "shortcut": "shift+d" }
+    {
+      "label": "Anterior",
+      "icon": "previous",
+      "shortcut": "left"
+    },
+    {
+      "label": "Siguiente",
+      "icon": "next",
+      "shortcut": "right"
+    },
+    {
+      "label": "Editar",
+      "icon": "adjust",
+      "color": "accent",
+      "shortcut": "e"
+    },
+    {
+      "label": "Favorito",
+      "icon": "star",
+      "color": "yellow",
+      "shortcut": "f"
+    },
+    {
+      "label": "Info EXIF",
+      "icon": "info",
+      "color": "cyan",
+      "shortcut": "i"
+    },
+    {
+      "label": "Descargar",
+      "icon": "download",
+      "color": "green",
+      "shortcut": "shift+d"
+    }
   ],
   "dial_modes": [
     {
@@ -36,18 +209,36 @@
       "icon": "photo",
       "step": 12,
       "accel": true,
-      "cw": { "label": "Sig. Foto", "shortcut": "right" },
-      "ccw": { "label": "Ant. Foto", "shortcut": "left" },
-      "press": { "label": "Editar", "shortcut": "e" }
+      "cw": {
+        "label": "Sig. Foto",
+        "shortcut": "right"
+      },
+      "ccw": {
+        "label": "Ant. Foto",
+        "shortcut": "left"
+      },
+      "press": {
+        "label": "Editar",
+        "shortcut": "e"
+      }
     },
     {
       "id": "zoom",
       "name": "Zoom",
       "icon": "zoom",
       "step": 8,
-      "cw": { "label": "Zoom +", "shortcut": "plus" },
-      "ccw": { "label": "Zoom -", "shortcut": "minus" },
-      "press": { "label": "Info", "shortcut": "i" }
+      "cw": {
+        "label": "Zoom +",
+        "shortcut": "plus"
+      },
+      "ccw": {
+        "label": "Zoom -",
+        "shortcut": "minus"
+      },
+      "press": {
+        "label": "Info",
+        "shortcut": "i"
+      }
     },
     {
       "id": "scroll",
@@ -55,28 +246,52 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Inicio", "shortcut": "home" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Inicio",
+        "shortcut": "home"
+      }
     }
   ],
   "wheel": {
     "step": 1,
-    "cw": { "label": "Zoom +", "shortcut": "plus" },
-    "ccw": { "label": "Zoom -", "shortcut": "minus" }
+    "cw": {
+      "label": "Zoom +",
+      "shortcut": "plus"
+    },
+    "ccw": {
+      "label": "Zoom -",
+      "shortcut": "minus"
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Scroll",
         "step": 2,
         "accel": true,
-        "cw": { "label": "Bajar", "action": "scroll:page_down" },
-        "ccw": { "label": "Subir", "action": "scroll:page_up" }
+        "cw": {
+          "label": "Bajar",
+          "action": "scroll:page_down"
+        },
+        "ccw": {
+          "label": "Subir",
+          "action": "scroll:page_up"
+        }
       }
     },
     "top_right": {
@@ -84,9 +299,22 @@
       "icon": "star",
       "color": "yellow",
       "shortcut": "f",
-      "long_press": { "label": "Editar", "shortcut": "e" }
+      "long_press": {
+        "label": "Editar",
+        "shortcut": "e"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }

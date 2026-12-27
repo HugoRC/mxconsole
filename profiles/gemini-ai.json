@@ -2,28 +2,77 @@
   "id": "gemini-ai",
   "name": "Gemini e IA",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": ["Google Gemini", "Gemini —", "Gemini - ", "ChatGPT", "Claude", "Perplexity"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      "Google Gemini",
+      "Gemini —",
+      "Gemini - ",
+      "ChatGPT",
+      "Claude",
+      "Perplexity"
+    ]
   },
   "pages": [
     {
       "name": "Asistente IA",
       "keys": {
-        "1": { "label": "Nuevo Chat", "icon": "plus", "color": "accent", "shortcut": "ctrl+shift+o" },
-        "2": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "ctrl+shift+k" },
-        "3": { "label": "Dictar", "icon": "mic", "color": "purple", "widget": "superwhisper" },
-        "4": { "label": "Cap. OCR", "icon": "ocr", "color": "cyan", "command": ["omarchy-capture-text"] },
+        "1": {
+          "label": "Nuevo Chat",
+          "icon": "plus",
+          "color": "accent",
+          "shortcut": "ctrl+shift+o"
+        },
+        "2": {
+          "label": "Buscar",
+          "icon": "search",
+          "color": "blue",
+          "shortcut": "ctrl+shift+k"
+        },
+        "3": {
+          "label": "Dictar",
+          "icon": "mic",
+          "color": "purple",
+          "widget": "superwhisper"
+        },
+        "4": {
+          "label": "Cap. OCR",
+          "icon": "ocr",
+          "color": "cyan",
+          "command": [
+            "omarchy-capture-text"
+          ]
+        },
         "5": {
           "label": "Pegar+Env.",
           "icon": "macro",
           "color": "green",
           "macro": [
-            { "shortcut": "ctrl+v" },
-            { "sleep_ms": 120 },
-            { "shortcut": "enter" }
+            {
+              "shortcut": "ctrl+v"
+            },
+            {
+              "sleep_ms": 120
+            },
+            {
+              "shortcut": "enter"
+            }
           ]
         },
-        "6": { "label": "Portapap.", "icon": "clipboard", "color": "purple", "command": ["omarchy-menu-clipboard"] },
+        "6": {
+          "label": "Portapap.",
+          "icon": "clipboard",
+          "color": "purple",
+          "command": [
+            "omarchy-menu-clipboard"
+          ]
+        },
         "7": {
           "label": "Resumir",
           "icon": "book",
@@ -36,17 +85,151 @@
           "color": "orange",
           "text": "Revisa y mejora este contenido manteniendo la intención original: "
         },
-        "9": { "label": "Enviar", "icon": "forward", "color": "green", "shortcut": "enter" }
+        "9": {
+          "label": "Enviar",
+          "icon": "forward",
+          "color": "green",
+          "shortcut": "enter"
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
+          ]
+        }
       }
     }
   ],
   "ring": [
-    { "label": "Nuevo Chat", "icon": "plus", "color": "accent", "shortcut": "ctrl+shift+o" },
-    { "label": "Dictar Voz", "icon": "mic", "color": "purple", "command": ["superwhisper", "record"] },
-    { "label": "Cap. OCR", "icon": "ocr", "color": "cyan", "command": ["omarchy-capture-text"] },
-    { "label": "Resumir", "icon": "book", "color": "yellow", "text": "Resume los puntos clave en español de forma clara y concisa: " },
-    { "label": "Mejorar", "icon": "editor", "color": "orange", "text": "Revisa y mejora este contenido manteniendo la intención original: " },
-    { "label": "Portapap.", "icon": "clipboard", "color": "blue", "command": ["omarchy-menu-clipboard"] }
+    {
+      "label": "Nuevo Chat",
+      "icon": "plus",
+      "color": "accent",
+      "shortcut": "ctrl+shift+o"
+    },
+    {
+      "label": "Dictar Voz",
+      "icon": "mic",
+      "color": "purple",
+      "command": [
+        "superwhisper",
+        "record"
+      ]
+    },
+    {
+      "label": "Cap. OCR",
+      "icon": "ocr",
+      "color": "cyan",
+      "command": [
+        "omarchy-capture-text"
+      ]
+    },
+    {
+      "label": "Resumir",
+      "icon": "book",
+      "color": "yellow",
+      "text": "Resume los puntos clave en español de forma clara y concisa: "
+    },
+    {
+      "label": "Mejorar",
+      "icon": "editor",
+      "color": "orange",
+      "text": "Revisa y mejora este contenido manteniendo la intención original: "
+    },
+    {
+      "label": "Portapap.",
+      "icon": "clipboard",
+      "color": "blue",
+      "command": [
+        "omarchy-menu-clipboard"
+      ]
+    }
   ],
   "dial_modes": [
     {
@@ -55,54 +238,127 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Final", "shortcut": "end" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Final",
+        "shortcut": "end"
+      }
     },
     {
       "id": "zoom",
       "name": "Zoom",
       "icon": "zoom",
       "step": 10,
-      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
-      "press": { "label": "100%", "shortcut": "ctrl+0" }
+      "cw": {
+        "label": "Zoom +",
+        "shortcut": "ctrl+plus"
+      },
+      "ccw": {
+        "label": "Zoom -",
+        "shortcut": "ctrl+minus"
+      },
+      "press": {
+        "label": "100%",
+        "shortcut": "ctrl+0"
+      }
     },
     {
       "id": "volume",
       "name": "Volumen",
       "icon": "volume",
       "step": 10,
-      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
-      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+      "cw": {
+        "label": "Vol +",
+        "command": [
+          "omarchy-audio-output-volume",
+          "raise"
+        ]
+      },
+      "ccw": {
+        "label": "Vol -",
+        "command": [
+          "omarchy-audio-output-volume",
+          "lower"
+        ]
+      },
+      "press": {
+        "label": "Silencio",
+        "command": [
+          "omarchy-audio-output-volume",
+          "mute-toggle"
+        ]
+      }
     }
   ],
   "wheel": {
-    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+    "cw": {
+      "label": "Vol +",
+      "command": [
+        "omarchy-audio-output-volume",
+        "raise"
+      ]
+    },
+    "ccw": {
+      "label": "Vol -",
+      "command": [
+        "omarchy-audio-output-volume",
+        "lower"
+      ]
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Zoom",
         "step": 10,
-        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+        "cw": {
+          "label": "Zoom +",
+          "shortcut": "ctrl+plus"
+        },
+        "ccw": {
+          "label": "Zoom -",
+          "shortcut": "ctrl+minus"
+        }
       }
     },
     "top_right": {
       "label": "Dictar",
       "icon": "mic",
       "color": "purple",
-      "command": ["superwhisper", "record"],
-      "long_press": { "label": "Nuevo Chat", "shortcut": "ctrl+shift+o" }
+      "command": [
+        "superwhisper",
+        "record"
+      ],
+      "long_press": {
+        "label": "Nuevo Chat",
+        "shortcut": "ctrl+shift+o"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }

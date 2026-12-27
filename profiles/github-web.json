@@ -2,56 +2,291 @@
   "id": "github-web",
   "name": "GitHub / GitLab",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": ["· GitHub", "— GitHub", "- GitHub", "GitHub —", "GitHub - ", "· GitLab"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      "· GitHub",
+      "— GitHub",
+      "- GitHub",
+      "GitHub —",
+      "GitHub - ",
+      "· GitLab"
+    ]
   },
   "pages": [
     {
       "name": "Código y PRs",
       "keys": {
-        "1": { "label": "Comandos", "icon": "terminal", "color": "accent", "shortcut": "ctrl+k" },
-        "2": { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" },
-        "3": { "label": "Ir Archivo", "icon": "files", "color": "cyan", "shortcut": "t" },
+        "1": {
+          "label": "Comandos",
+          "icon": "terminal",
+          "color": "accent",
+          "shortcut": "ctrl+k"
+        },
+        "2": {
+          "label": "Buscar",
+          "icon": "search",
+          "color": "blue",
+          "shortcut": "slash"
+        },
+        "3": {
+          "label": "Ir Archivo",
+          "icon": "files",
+          "color": "cyan",
+          "shortcut": "t"
+        },
         "4": {
           "label": "Código",
           "icon": "editor",
           "color": "green",
-          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "c" }]
+          "macro": [
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "c"
+            }
+          ]
         },
         "5": {
           "label": "Issues",
           "icon": "info",
           "color": "yellow",
-          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "i" }]
+          "macro": [
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "i"
+            }
+          ]
         },
         "6": {
           "label": "Pull Req.",
           "icon": "swap",
           "color": "purple",
-          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "p" }]
+          "macro": [
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "p"
+            }
+          ]
         },
         "7": {
           "label": "Actions",
           "icon": "cogs",
           "color": "orange",
-          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "a" }]
+          "macro": [
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "a"
+            }
+          ]
         },
-        "8": { "label": "Blame", "icon": "book", "shortcut": "b" },
+        "8": {
+          "label": "Blame",
+          "icon": "book",
+          "shortcut": "b"
+        },
         "9": {
           "label": "Notific.",
           "icon": "flag",
-          "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "n" }]
+          "macro": [
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
+          ]
         }
       }
     }
   ],
   "ring": [
-    { "label": "Comandos", "icon": "terminal", "color": "accent", "shortcut": "ctrl+k" },
-    { "label": "Ir Archivo", "icon": "files", "color": "cyan", "shortcut": "t" },
-    { "label": "Código", "icon": "editor", "color": "green", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "c" }] },
-    { "label": "Issues", "icon": "info", "color": "yellow", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "i" }] },
-    { "label": "Pull Req.", "icon": "swap", "color": "purple", "macro": [{ "shortcut": "g" }, { "sleep_ms": 60 }, { "shortcut": "p" }] },
-    { "label": "Buscar", "icon": "search", "color": "blue", "shortcut": "slash" }
+    {
+      "label": "Comandos",
+      "icon": "terminal",
+      "color": "accent",
+      "shortcut": "ctrl+k"
+    },
+    {
+      "label": "Ir Archivo",
+      "icon": "files",
+      "color": "cyan",
+      "shortcut": "t"
+    },
+    {
+      "label": "Código",
+      "icon": "editor",
+      "color": "green",
+      "macro": [
+        {
+          "shortcut": "g"
+        },
+        {
+          "sleep_ms": 60
+        },
+        {
+          "shortcut": "c"
+        }
+      ]
+    },
+    {
+      "label": "Issues",
+      "icon": "info",
+      "color": "yellow",
+      "macro": [
+        {
+          "shortcut": "g"
+        },
+        {
+          "sleep_ms": 60
+        },
+        {
+          "shortcut": "i"
+        }
+      ]
+    },
+    {
+      "label": "Pull Req.",
+      "icon": "swap",
+      "color": "purple",
+      "macro": [
+        {
+          "shortcut": "g"
+        },
+        {
+          "sleep_ms": 60
+        },
+        {
+          "shortcut": "p"
+        }
+      ]
+    },
+    {
+      "label": "Buscar",
+      "icon": "search",
+      "color": "blue",
+      "shortcut": "slash"
+    }
   ],
   "dial_modes": [
     {
@@ -60,44 +295,101 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Comandos", "shortcut": "ctrl+k" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Comandos",
+        "shortcut": "ctrl+k"
+      }
     },
     {
       "id": "zoom",
       "name": "Zoom",
       "icon": "zoom",
       "step": 10,
-      "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-      "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" },
-      "press": { "label": "100%", "shortcut": "ctrl+0" }
+      "cw": {
+        "label": "Zoom +",
+        "shortcut": "ctrl+plus"
+      },
+      "ccw": {
+        "label": "Zoom -",
+        "shortcut": "ctrl+minus"
+      },
+      "press": {
+        "label": "100%",
+        "shortcut": "ctrl+0"
+      }
     },
     {
       "id": "volume",
       "name": "Volumen",
       "icon": "volume",
       "step": 10,
-      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
-      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+      "cw": {
+        "label": "Vol +",
+        "command": [
+          "omarchy-audio-output-volume",
+          "raise"
+        ]
+      },
+      "ccw": {
+        "label": "Vol -",
+        "command": [
+          "omarchy-audio-output-volume",
+          "lower"
+        ]
+      },
+      "press": {
+        "label": "Silencio",
+        "command": [
+          "omarchy-audio-output-volume",
+          "mute-toggle"
+        ]
+      }
     }
   ],
   "wheel": {
-    "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-    "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] }
+    "cw": {
+      "label": "Vol +",
+      "command": [
+        "omarchy-audio-output-volume",
+        "raise"
+      ]
+    },
+    "ccw": {
+      "label": "Vol -",
+      "command": [
+        "omarchy-audio-output-volume",
+        "lower"
+      ]
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Zoom",
         "step": 10,
-        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+        "cw": {
+          "label": "Zoom +",
+          "shortcut": "ctrl+plus"
+        },
+        "ccw": {
+          "label": "Zoom -",
+          "shortcut": "ctrl+minus"
+        }
       }
     },
     "top_right": {
@@ -105,9 +397,22 @@
       "icon": "files",
       "color": "cyan",
       "shortcut": "t",
-      "long_press": { "label": "Comandos", "shortcut": "ctrl+k" }
+      "long_press": {
+        "label": "Comandos",
+        "shortcut": "ctrl+k"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }

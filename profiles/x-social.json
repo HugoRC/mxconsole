@@ -2,8 +2,21 @@
   "id": "x-social",
   "name": "X (Twitter)",
   "match": {
-    "class": ["firefox", "firefox-esr", "zen", "chromium", "google-chrome", "brave-browser"],
-    "title": [" / X —", " / X - ", " en X:", " on X:", "x.com/"]
+    "class": [
+      "firefox",
+      "firefox-esr",
+      "zen",
+      "chromium",
+      "google-chrome",
+      "brave-browser"
+    ],
+    "title": [
+      " / X —",
+      " / X - ",
+      " en X:",
+      " on X:",
+      "x.com/"
+    ]
   },
   "pages": [
     {
@@ -14,21 +27,30 @@
           "icon": "popout",
           "color": "accent",
           "shortcut": "enter",
-          "long_press": { "label": "Abrir Media", "shortcut": "o" }
+          "long_press": {
+            "label": "Abrir Media",
+            "shortcut": "o"
+          }
         },
         "2": {
           "label": "Volver",
           "icon": "back",
           "color": "cyan",
           "shortcut": "alt+left",
-          "long_press": { "label": "Cerrar", "shortcut": "escape" }
+          "long_press": {
+            "label": "Cerrar",
+            "shortcut": "escape"
+          }
         },
         "3": {
           "label": "Abrir Media",
           "icon": "video",
           "color": "purple",
           "shortcut": "o",
-          "long_press": { "label": "Cerrar", "shortcut": "escape" }
+          "long_press": {
+            "label": "Cerrar",
+            "shortcut": "escape"
+          }
         },
         "4": {
           "label": "Play/Pausa",
@@ -37,19 +59,50 @@
           "state": "media_playing",
           "active_icon": "pause",
           "active_label": "Pausar",
-          "command": ["omarchy-shell", "-q", "media", "playPause"],
-          "long_press": { "label": "Silenc. Pest.", "shortcut": "ctrl+m" }
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ],
+          "long_press": {
+            "label": "Silenc. Pest.",
+            "shortcut": "ctrl+m"
+          }
         },
-        "5": { "label": "Me gusta", "icon": "star", "color": "red", "shortcut": "l" },
-        "6": { "label": "Repostear", "icon": "redo", "color": "green", "shortcut": "t" },
-        "7": { "label": "Guardar", "icon": "bookmark", "color": "blue", "shortcut": "b" },
-        "8": { "label": "Responder", "icon": "editor", "color": "orange", "shortcut": "r" },
+        "5": {
+          "label": "Me gusta",
+          "icon": "star",
+          "color": "red",
+          "shortcut": "l"
+        },
+        "6": {
+          "label": "Repostear",
+          "icon": "redo",
+          "color": "green",
+          "shortcut": "t"
+        },
+        "7": {
+          "label": "Guardar",
+          "icon": "bookmark",
+          "color": "blue",
+          "shortcut": "b"
+        },
+        "8": {
+          "label": "Responder",
+          "icon": "editor",
+          "color": "orange",
+          "shortcut": "r"
+        },
         "9": {
           "label": "Nuevo Post",
           "icon": "plus",
           "color": "accent",
           "shortcut": "n",
-          "long_press": { "label": "Nuevos", "shortcut": "period" }
+          "long_press": {
+            "label": "Nuevos",
+            "shortcut": "period"
+          }
         }
       }
     },
@@ -63,22 +116,63 @@
           "state": "media_playing",
           "active_icon": "pause",
           "active_label": "Pausar",
-          "command": ["omarchy-shell", "-q", "media", "playPause"]
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
         },
-        "2": { "label": "Abrir Media", "icon": "video", "color": "purple", "shortcut": "o" },
-        "3": { "label": "Cerrar Media", "icon": "close", "color": "red", "shortcut": "escape" },
-        "4": { "label": "Silenc. Pest.", "icon": "mute", "color": "yellow", "shortcut": "ctrl+m" },
-        "5": { "label": "Volumen", "icon": "volume", "color": "cyan", "widget": "volume" },
-        "6": { "label": "Pantalla", "icon": "fullscreen", "color": "blue", "shortcut": "F11" },
-        "7": { "label": "Buscar", "icon": "search", "color": "purple", "shortcut": "slash" },
+        "2": {
+          "label": "Abrir Media",
+          "icon": "video",
+          "color": "purple",
+          "shortcut": "o"
+        },
+        "3": {
+          "label": "Cerrar Media",
+          "icon": "close",
+          "color": "red",
+          "shortcut": "escape"
+        },
+        "4": {
+          "label": "Silenc. Pest.",
+          "icon": "mute",
+          "color": "yellow",
+          "shortcut": "ctrl+m"
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "cyan",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Pantalla",
+          "icon": "fullscreen",
+          "color": "blue",
+          "shortcut": "F11"
+        },
+        "7": {
+          "label": "Buscar",
+          "icon": "search",
+          "color": "purple",
+          "shortcut": "slash"
+        },
         "8": {
           "label": "Inicio",
           "icon": "home",
           "color": "green",
           "macro": [
-            { "shortcut": "g" },
-            { "sleep_ms": 60 },
-            { "shortcut": "h" }
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "h"
+            }
           ]
         },
         "9": {
@@ -86,23 +180,160 @@
           "icon": "info",
           "color": "orange",
           "macro": [
-            { "shortcut": "g" },
-            { "sleep_ms": 60 },
-            { "shortcut": "n" }
+            {
+              "shortcut": "g"
+            },
+            {
+              "sleep_ms": 60
+            },
+            {
+              "shortcut": "n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Música",
+      "keys": {
+        "1": {
+          "label": "Anterior",
+          "icon": "previous",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "previous"
+          ]
+        },
+        "2": {
+          "label": "Play/Pausa",
+          "icon": "play_pause",
+          "color": "accent",
+          "state": "media_playing",
+          "active_icon": "pause",
+          "active_label": "Pausar",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "playPause"
+          ]
+        },
+        "3": {
+          "label": "Siguiente",
+          "icon": "next",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "next"
+          ]
+        },
+        "4": {
+          "label": "Vol -",
+          "icon": "volume_down",
+          "command": [
+            "omarchy-audio-output-volume",
+            "lower"
+          ]
+        },
+        "5": {
+          "label": "Volumen",
+          "icon": "volume",
+          "color": "green",
+          "widget": "volume"
+        },
+        "6": {
+          "label": "Vol +",
+          "icon": "volume_up",
+          "command": [
+            "omarchy-audio-output-volume",
+            "raise"
+          ]
+        },
+        "7": {
+          "label": "Silencio",
+          "icon": "mute",
+          "color": "yellow",
+          "state": "mute",
+          "active_color": "red",
+          "active_label": "Silenciado",
+          "command": [
+            "omarchy-audio-output-volume",
+            "mute-toggle"
+          ]
+        },
+        "8": {
+          "label": "Audio Out",
+          "icon": "audio_out",
+          "color": "cyan",
+          "command": [
+            "omarchy-audio-output-switch"
+          ]
+        },
+        "9": {
+          "label": "Reproductor",
+          "icon": "spotify",
+          "color": "green",
+          "command": [
+            "omarchy-shell",
+            "-q",
+            "media",
+            "sourceSwitch"
           ]
         }
       }
     }
   ],
   "ring": [
-    { "label": "Ver Tuit", "icon": "popout", "color": "accent", "shortcut": "enter" },
-    { "label": "Volver", "icon": "back", "color": "cyan", "shortcut": "alt+left" },
-    { "label": "Abrir Media", "icon": "video", "color": "purple", "shortcut": "o" },
-    { "label": "Play/Pausa", "icon": "play_pause", "color": "yellow", "command": ["omarchy-shell", "-q", "media", "playPause"] },
-    { "label": "Silenc. Pest.", "icon": "mute", "color": "orange", "shortcut": "ctrl+m" },
-    { "label": "Me gusta", "icon": "star", "color": "red", "shortcut": "l" },
-    { "label": "Guardar", "icon": "bookmark", "color": "blue", "shortcut": "b" },
-    { "label": "Buscar", "icon": "search", "color": "green", "shortcut": "slash" }
+    {
+      "label": "Ver Tuit",
+      "icon": "popout",
+      "color": "accent",
+      "shortcut": "enter"
+    },
+    {
+      "label": "Volver",
+      "icon": "back",
+      "color": "cyan",
+      "shortcut": "alt+left"
+    },
+    {
+      "label": "Abrir Media",
+      "icon": "video",
+      "color": "purple",
+      "shortcut": "o"
+    },
+    {
+      "label": "Play/Pausa",
+      "icon": "play_pause",
+      "color": "yellow",
+      "command": [
+        "omarchy-shell",
+        "-q",
+        "media",
+        "playPause"
+      ]
+    },
+    {
+      "label": "Silenc. Pest.",
+      "icon": "mute",
+      "color": "orange",
+      "shortcut": "ctrl+m"
+    },
+    {
+      "label": "Me gusta",
+      "icon": "star",
+      "color": "red",
+      "shortcut": "l"
+    },
+    {
+      "label": "Guardar",
+      "icon": "bookmark",
+      "color": "blue",
+      "shortcut": "b"
+    }
   ],
   "dial_modes": [
     {
@@ -111,54 +342,119 @@
       "icon": "scroll",
       "step": 2,
       "accel": true,
-      "cw": { "label": "Bajar", "action": "scroll:page_down" },
-      "ccw": { "label": "Subir", "action": "scroll:page_up" },
-      "press": { "label": "Ver Tuit", "shortcut": "enter" }
+      "cw": {
+        "label": "Bajar",
+        "action": "scroll:page_down"
+      },
+      "ccw": {
+        "label": "Subir",
+        "action": "scroll:page_up"
+      },
+      "press": {
+        "label": "Ver Tuit",
+        "shortcut": "enter"
+      }
     },
     {
       "id": "posts",
       "name": "Posts",
       "icon": "next",
       "step": 10,
-      "cw": { "label": "Sig. Post", "shortcut": "j" },
-      "ccw": { "label": "Ant. Post", "shortcut": "k" },
-      "press": { "label": "Ver Tuit", "shortcut": "enter" }
+      "cw": {
+        "label": "Sig. Post",
+        "shortcut": "j"
+      },
+      "ccw": {
+        "label": "Ant. Post",
+        "shortcut": "k"
+      },
+      "press": {
+        "label": "Ver Tuit",
+        "shortcut": "enter"
+      }
     },
     {
       "id": "video",
       "name": "Vídeo",
       "icon": "video",
       "step": 10,
-      "cw": { "label": "Avanzar", "shortcut": "right" },
-      "ccw": { "label": "Retroceder", "shortcut": "left" },
-      "press": { "label": "Play/Pausa", "command": ["omarchy-shell", "-q", "media", "playPause"] }
+      "cw": {
+        "label": "Avanzar",
+        "shortcut": "right"
+      },
+      "ccw": {
+        "label": "Retroceder",
+        "shortcut": "left"
+      },
+      "press": {
+        "label": "Play/Pausa",
+        "command": [
+          "omarchy-shell",
+          "-q",
+          "media",
+          "playPause"
+        ]
+      }
     },
     {
       "id": "volume",
       "name": "Volumen",
       "icon": "volume",
       "step": 10,
-      "cw": { "label": "Vol +", "command": ["omarchy-audio-output-volume", "raise"] },
-      "ccw": { "label": "Vol -", "command": ["omarchy-audio-output-volume", "lower"] },
-      "press": { "label": "Silencio", "command": ["omarchy-audio-output-volume", "mute-toggle"] }
+      "cw": {
+        "label": "Vol +",
+        "command": [
+          "omarchy-audio-output-volume",
+          "raise"
+        ]
+      },
+      "ccw": {
+        "label": "Vol -",
+        "command": [
+          "omarchy-audio-output-volume",
+          "lower"
+        ]
+      },
+      "press": {
+        "label": "Silencio",
+        "command": [
+          "omarchy-audio-output-volume",
+          "mute-toggle"
+        ]
+      }
     }
   ],
   "wheel": {
     "step": 1,
-    "cw": { "label": "Sig. Post", "shortcut": "j" },
-    "ccw": { "label": "Ant. Post", "shortcut": "k" }
+    "cw": {
+      "label": "Sig. Post",
+      "shortcut": "j"
+    },
+    "ccw": {
+      "label": "Ant. Post",
+      "shortcut": "k"
+    }
   },
   "buttons": {
     "top_left": {
       "label": "Modo Dial",
       "icon": "dial",
       "action": "dial:next",
-      "long_press": { "label": "Anillo", "action": "ring:toggle" },
+      "long_press": {
+        "label": "Anillo",
+        "action": "ring:toggle"
+      },
       "hold_dial": {
         "label": "Zoom",
         "step": 10,
-        "cw": { "label": "Zoom +", "shortcut": "ctrl+plus" },
-        "ccw": { "label": "Zoom -", "shortcut": "ctrl+minus" }
+        "cw": {
+          "label": "Zoom +",
+          "shortcut": "ctrl+plus"
+        },
+        "ccw": {
+          "label": "Zoom -",
+          "shortcut": "ctrl+minus"
+        }
       }
     },
     "top_right": {
@@ -166,9 +462,22 @@
       "icon": "popout",
       "color": "accent",
       "shortcut": "enter",
-      "long_press": { "label": "Volver", "shortcut": "alt+left" }
+      "long_press": {
+        "label": "Volver",
+        "shortcut": "alt+left"
+      }
     },
-    "bottom_left": { "label": "App Ant.", "icon": "previous", "color": "accent", "action": "window:prev" },
-    "bottom_right": { "label": "App Sig.", "icon": "next", "color": "accent", "action": "window:next" }
+    "bottom_left": {
+      "label": "App Ant.",
+      "icon": "previous",
+      "color": "accent",
+      "action": "window:prev"
+    },
+    "bottom_right": {
+      "label": "App Sig.",
+      "icon": "next",
+      "color": "accent",
+      "action": "window:next"
+    }
   }
 }
