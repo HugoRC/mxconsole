@@ -75,11 +75,18 @@ rollback_transaction() {
   for (( i=${#TX_DSTS[@]}-1; i>=0; i-- )); do
     dst="${TX_DSTS[$i]}"
     bak="${TX_BACKUPS[$i]}"
-    rm -rf "$dst" 2>/dev/null || true
-    if [[ -n "$bak" && -e "$bak" ]]; then
-      mv "$bak" "$dst" 2>/dev/null || true
+    if [[ -n "$bak" ]]; then
+      # Only replace $dst if the backup was actually moved aside; if the
+      # first mv never happened, leave the original $dst intact.
+      if [[ -e "$bak" ]]; then
+        rm -rf "$dst" 2>/dev/null || true
+        mv "$bak" "$dst" 2>/dev/null || true
+      fi
+    else
+      rm -rf "$dst" 2>/dev/null || true
     fi
   done
+  systemctl --user daemon-reload 2>/dev/null || true
 }
 
 commit_transaction() {
@@ -107,11 +114,13 @@ cleanup_staging() {
   fi
 }
 trap cleanup_staging EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# Atomically move a staged file or directory $src into $dst, preserving any
-# previous copy in TX_BACKUPS until commit_transaction() succeeds for ALL
-# components. If any later activation step fails, cleanup_staging() rolls back
-# every swapped component in reverse order.
+# Atomically move a staged file or directory $src into $dst, recording the
+# rollback entry *before* moving the existing component aside so an exit or
+# signal between moves still restores $dst. Previous backups are kept in
+# TX_BACKUPS until every swap AND systemd daemon-reload succeed.
 swap_path() {
   local src="$1"
   local dst="$2"
@@ -124,16 +133,16 @@ swap_path() {
   if [[ -e "$dst" ]]; then
     [[ -O "$dst" ]] || die "refusing to modify path not owned by $(id -un): $dst"
     backup="$(mktemp -u "$parent/.prev.$(basename "$dst").XXXXXX")"
+  fi
+  # Register before touching $dst so EXIT/INT/TERM rollback always covers it.
+  TX_DSTS+=("$dst")
+  TX_BACKUPS+=("$backup")
+  if [[ -n "$backup" ]]; then
     mv "$dst" "$backup"
   fi
   if ! mv "$src" "$dst"; then
-    if [[ -n "$backup" && -e "$backup" ]]; then
-      mv "$backup" "$dst" || true
-    fi
     die "failed to activate staged path: $dst"
   fi
-  TX_DSTS+=("$dst")
-  TX_BACKUPS+=("$backup")
 }
 
 install_tx_file() {
@@ -233,9 +242,10 @@ if [[ -f "$REPO/hooks/theme-set-mxconsole" ]]; then
   install_tx_file 0755 "$REPO/hooks/theme-set-mxconsole" "$HOOK_DIR/mxconsole"
 fi
 
-# All component swaps succeeded — commit transaction and remove .prev backups.
-commit_transaction
+# Reload systemd user units while rollback backups are still intact; only
+# commit and discard .prev backups once every component and reload succeed.
 systemctl --user daemon-reload
+commit_transaction
 
 # --------------------------------------------------------------------- udev
 
