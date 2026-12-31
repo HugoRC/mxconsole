@@ -254,7 +254,7 @@ class ProfileLoadingTests(unittest.TestCase):
         profiles = load_profiles([os.path.join(here, "profiles")])
         ids = {p.id for p in profiles}
         for expected in (
-            "default", "rapidraw", "digikam", "darktable", "gimp", "rawtherapee",
+            "default", "rapidraw", "greycard", "digikam", "darktable", "gimp", "rawtherapee",
             "kdenlive", "omaview", "firefox", "obsidian", "youtube", "webapp-design",
             "x-social", "gemini-ai", "wordpress-web", "google-photos", "github-web",
             "gmail-web", "music-web",

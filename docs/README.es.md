@@ -52,13 +52,14 @@ Daemon de usuario en Python puro (solo librería estándar) + plugin nativo Quic
 
 ---
 
-## Perfiles incluidos (19 en total)
+## Perfiles incluidos (20 en total)
 
-### Escritorio y aplicaciones nativas (10)
+### Escritorio y aplicaciones nativas (11)
 | ID | Aplicación | Destacado |
 |---|---|---|
 | `default` | **Escritorio** *(por defecto)* | 4 páginas (Media y Apps, Ventanas, Capturas, Widgets y Voz), carpeta `Estudio` con iconos reales, 5 modos de dial (Scroll, Volumen, Escritorios, Pestañas, Brillo), Actions Ring con submenús |
 | `rapidraw` | **RapidRAW** | 2 páginas (Edición, Deslizadores y Vista), Speed Edit + navegación de deslizadores, modos de dial Zoom / Ajuste / Volumen |
+| `greycard` | **Greycard** | 3 páginas (Edición, Selección/Estrellas, Música), Recorte, Máscaras/Radial, Efectos/Película, Antes/Después, modos Zoom / Pincel / Fotos / Volumen |
 | `digikam` | **digiKam** | 2 páginas (Selección por estrellas y banderas, Revelado y herramientas), 4 modos de dial |
 | `darktable` | **Darktable / Ansel** | 3 páginas (Mesa Luz, Cuarto Oscuro, Máscaras y Vista), 5 modos de dial |
 | `rawtherapee` | **RawTherapee / ART** | 2 páginas (Revelado, Paneles y Vista), 4 modos de dial |

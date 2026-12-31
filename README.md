@@ -52,13 +52,14 @@ Pure Python (standard library only) user daemon + native Quickshell QML bar plug
 
 ---
 
-## Shipped Profiles (19 Included)
+## Shipped Profiles (20 Included)
 
-### Desktop & Native Apps (10)
+### Desktop & Native Apps (11)
 | Profile ID | Application | Highlights |
 |---|---|---|
 | `default` | **Desktop** *(catch-all)* | 4 pages (Media & Apps, Windows, Captures, Live Widgets & Voice), nested `Creative Apps` folder with real app icons, 5 dial modes (Scroll, Volume, Workspaces, Tabs, Brightness), nested Actions Ring |
 | `rapidraw` | **RapidRAW** | 2 pages (Editing, Sliders & View), Speed Edit + slider navigation, Zoom/Slider/Volume dial modes |
+| `greycard` | **Greycard** | 3 pages (Editing, Culling/Stars, Background Music), Crop, Masks/Radial, Effects/Film, Before/After, Zoom/Brush/Photos/Volume dial modes |
 | `digikam` | **digiKam** | 2 pages (Star culling & flags, Develop & tools), 4 dial modes |
 | `darktable` | **Darktable / Ansel** | 3 pages (Lighttable, Darkroom, Mask & View), 5 dial modes |
 | `rawtherapee` | **RawTherapee / ART** | 2 pages (Develop, Panels & View), 4 dial modes |
